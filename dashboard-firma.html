@@ -350,6 +350,45 @@
         </div>
       </aside>
     </div>
+
+    <!-- KONTO LOESCHEN (28.11.2026) - bis dahin nur im Schueler-Dashboard.
+         Dieselbe Bedienung wie dort (js/konto-loeschen.js): getipptes Wort,
+         die Edge Function nimmt die Id aus dem Anmelde-Token. -->
+    <div class="post-job-box gefahr-box">
+      <div class="einst-kopf">
+        <h3>Konto löschen</h3>
+      </div>
+      <p class="einst-erklaerung">
+        Dabei verschwindet alles: dein Firmenprofil, alle deine Anzeigen, dein Logo
+        und ein hochgeladener Gewerbenachweis. Schüler, die sich beworben haben,
+        sehen danach nur noch „Anzeige gelöscht“. <b>Das lässt sich nicht
+        rückgängig machen</b> – auch wir können es danach nicht wiederherstellen.
+      </p>
+      <p class="einst-erklaerung">
+        Wenn du nur gerade niemanden suchst: Pausiere einfach deine Anzeigen unter
+        „Meine Anzeigen“ oder stell oben die E-Mails auf „Keine E-Mails“.
+        Dafür musst du dein Konto nicht aufgeben.
+      </p>
+
+      <button type="button" class="btn btn-outline gefahr-knopf" id="konto-loeschen-start">
+        Ich möchte unser Konto löschen
+      </button>
+
+      <div id="konto-loeschen-bestaetigen" hidden>
+        <div class="form-group">
+          <label for="konto-loeschen-wort">
+            Tipp <b>LÖSCHEN</b> ins Feld, damit es nicht aus Versehen passiert.
+          </label>
+          <input type="text" id="konto-loeschen-wort" autocomplete="off" placeholder="LÖSCHEN">
+        </div>
+        <div class="einst-knoepfe">
+          <button type="button" class="btn gefahr-knopf-voll" id="konto-loeschen-jetzt">
+            Konto endgültig löschen
+          </button>
+          <button type="button" class="btn btn-outline" id="konto-loeschen-abbruch">Abbrechen</button>
+        </div>
+      </div>
+    </div>
   </div>
 
 </main>

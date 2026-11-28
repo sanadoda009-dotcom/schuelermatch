@@ -15,6 +15,7 @@ import { initBilder, bilderVorbereiten, anzeigeUrl } from './bilder.js'
 import { dokumentPfad, pruefeFuerBucket } from './dokument-pfad.js'
 import { initGewerbe } from './gewerbe-nachweis.js'
 import { ABSAGE_GRUENDE } from './absage.js'
+import { initKontoLoeschen } from './konto-loeschen.js'
 
 let profile
 let editingJobId = null
@@ -188,6 +189,7 @@ async function init() {
   document.getElementById('firma-logo-datei')?.addEventListener('change', ladeLogoHoch)
   document.getElementById('profile-form').addEventListener('submit', speichereProfil)
   initGewerbe(profile)
+  initKontoLoeschen()
 
   initSidebar((view) => {
     document.querySelectorAll('.dashboard-view').forEach(v => v.classList.remove('active'))

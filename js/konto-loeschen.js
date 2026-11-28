@@ -1,4 +1,4 @@
-// „Konto löschen" im Bereich Einstellungen.
+// „Konto löschen": Schüler in den Einstellungen, Firmen (seit 28.11.2026) im Firmenprofil.
 //
 // Bis zum 27.8.2026 konnte niemand sein Konto selbst löschen. Es gab nur
 // `supabase/konto-loeschen.sql` — eine Anleitung für den Betreiber, von

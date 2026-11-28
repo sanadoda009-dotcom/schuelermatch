@@ -1,6 +1,6 @@
 // Edge Function "konto-loeschen"
 //
-// Löscht das Konto des ANFRAGENDEN Schülers vollständig: Dateien,
+// Löscht das Konto des ANFRAGENDEN Nutzers (Schüler oder Firma) vollständig: Dateien,
 // Profil (mit allem, was daran hängt) und das Anmeldekonto selbst.
 //
 // WARUM ES DAS BRAUCHT
