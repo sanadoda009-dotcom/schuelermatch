@@ -16,6 +16,7 @@ import { dokumentPfad, pruefeFuerBucket } from './dokument-pfad.js'
 import { initGewerbe } from './gewerbe-nachweis.js'
 import { ABSAGE_GRUENDE } from './absage.js'
 import { initKontoLoeschen } from './konto-loeschen.js'
+import { verkleinereBild } from './bild-verkleinern.js'
 
 let profile
 let editingJobId = null
@@ -321,8 +322,9 @@ function zeigeLogo() {
 // hoechstens 3 MB, nur Bilder. Die Pruefung liegt in dokument-pfad.js,
 // damit Browser und Regel dasselbe sagen.
 async function ladeLogoHoch(e) {
-  const datei = e.target.files[0]
-  if (!datei) return
+  const roh = e.target.files[0]
+  if (!roh) return
+  const datei = await verkleinereBild(roh, 'logo')
   const pruefung = pruefeFuerBucket(datei, 'avatars')
   if (!pruefung.ok) {
     toast(pruefung.fehler, 'fehler')

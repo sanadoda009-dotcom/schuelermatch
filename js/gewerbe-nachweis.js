@@ -14,6 +14,7 @@ import { supabase } from './supabase.js'
 import { toast } from './toast.js'
 import { verstaendlich } from './zustand.js'
 import { dokumentPfad, pruefeFuerBucket, verwaisterPfad } from './dokument-pfad.js'
+import { verkleinereBild } from './bild-verkleinern.js'
 
 let profil = null
 
@@ -51,8 +52,9 @@ function zeige() {
 }
 
 async function ladeHoch(e) {
-  const datei = e.target.files[0]
-  if (!datei) return
+  const roh = e.target.files[0]
+  if (!roh) return
+  const datei = await verkleinereBild(roh, 'dokument')
   const pruefung = pruefeFuerBucket(datei, 'verifizierung')
   if (!pruefung.ok) {
     toast(pruefung.fehler, 'fehler')

@@ -9,6 +9,7 @@ import { verstaendlich } from './zustand.js'
 import { erzeugeLebenslaufPdfMitAnkern, ladeLebenslaufAlsPdf } from './pdf.js'
 import { initBilder, bilderVorbereiten, anzeigeUrl, speicherVerweis, pfadAusVerweis } from './bilder.js'
 import { dokumentPfad, pfadAusUrl, pruefeFuerBucket, verwaisterPfad } from './dokument-pfad.js'
+import { verkleinereBild } from './bild-verkleinern.js'
 
 let profile
 let bloecke = []
@@ -944,10 +945,11 @@ function scrolleZuAnker(kartenId) {
 /* ---------- Uploads ---------- */
 
 async function ladeFotoHoch(e) {
-  const file = e.target.files[0]
+  let file = e.target.files[0]
   if (!file) return
   // Groesse UND Dateiart pruefen. Ohne die Typpruefung kaeme
   // dokumentPfad() mit null zurueck und der Upload liefe ins Leere.
+  file = await verkleinereBild(file, 'foto')
   const pruefung = pruefeFuerBucket(file, 'profilfotos')
   if (!pruefung.ok) { toast(pruefung.fehler, 'fehler'); e.target.value = ''; return }
 
@@ -980,6 +982,7 @@ async function ladeBlockBildHoch(blockId, file) {
   if (!file) return
   const b = bloecke.find(x => x.id === blockId)
 
+  file = await verkleinereBild(file, 'foto')
   const pruefung = pruefeFuerBucket(file, 'lebenslauf-bilder')
   if (!pruefung.ok) { toast(pruefung.fehler, 'fehler'); return }
 

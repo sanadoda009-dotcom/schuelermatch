@@ -2,6 +2,7 @@ import { supabase } from './supabase.js'
 import { hole, zeigeLadefehler, verstaendlich } from './zustand.js'
 import { requireAuth, logout } from './session.js'
 import { dokumentPfad, pfadAusUrl, pruefeDatei, pruefeFuerBucket, verwaisterPfad } from './dokument-pfad.js'
+import { verkleinereBild } from './bild-verkleinern.js'
 import { ICONS } from './icons.js'
 import { ladeLebenslaufAlsPdf, erzeugeLebenslaufPdf, lebenslaufAlsBlob } from './pdf.js'
 import { initSidebar, oeffneAnsichtAusAdresse } from './sidebar.js'
@@ -913,6 +914,7 @@ async function ladeBlockBildHoch(blockId, file) {
   if (!file) return
   const block = bloecke.find(b => b.id === blockId)
 
+  file = await verkleinereBild(file, 'foto')
   const pruefung = pruefeFuerBucket(file, 'lebenslauf-bilder')
   if (!pruefung.ok) { toast(pruefung.fehler, 'fehler'); return }
 
@@ -1159,7 +1161,7 @@ async function loescheDokument(e) {
 }
 
 async function ladeVerifizierungsDokument(e, dateiname, spalte) {
-  const file = e.target.files[0]
+  let file = e.target.files[0]
   if (!file) return
 
   // Die Knöpfe sind für Verifizierte ausgeblendet (renderVerifyStatus).
@@ -1173,6 +1175,7 @@ async function ladeVerifizierungsDokument(e, dateiname, spalte) {
 
   // Groesse und Dateiart pruefen, bevor etwas losgeschickt wird. Der
   // Bucket lehnt beides ohnehin ab - aber mit einer englischen Meldung.
+  file = await verkleinereBild(file, 'dokument')
   const pruefung = pruefeDatei(file)
   if (!pruefung.ok) {
     toast(pruefung.fehler, 'fehler')
@@ -1239,9 +1242,10 @@ function setzePhotoPreview(url) {
 }
 
 async function ladeFotoHoch(e) {
-  const file = e.target.files[0]
+  let file = e.target.files[0]
   if (!file) return
 
+  file = await verkleinereBild(file, 'foto')
   const pruefung = pruefeFuerBucket(file, 'profilfotos')
   if (!pruefung.ok) {
     toast(pruefung.fehler, 'fehler')
@@ -1958,7 +1962,8 @@ async function sendeBewerbung(e) {
   btn.disabled = true
   btn.textContent = 'Wird gesendet...'
 
-  const { jobId, zeugnisDatei } = aktuelleBewerbung
+  const { jobId } = aktuelleBewerbung
+  const zeugnisDatei = await verkleinereBild(aktuelleBewerbung.zeugnisDatei, 'dokument')
   let zeugnis_url = null
 
   // Freiwillige Rueckrufnummer. Dieselbe Regel wie in der Datenbank

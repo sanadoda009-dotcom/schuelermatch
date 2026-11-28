@@ -134,7 +134,17 @@ export function initGlocke({ rolle, profileId, onNavigate }) {
     if (!dd.contains(e.target) && e.target !== btn) dd.classList.remove('offen')
   })
 
+  // Seit 28.11.2026: alle 60 statt alle 20 Sekunden, und nur, solange der
+  // Tab sichtbar ist. Vorher fragte jeder offene Tab - auch einer, der seit
+  // Stunden im Hintergrund lag - dreimal pro Minute bei Supabase nach. Das
+  // war der groesste Posten im Datenverkehr (Freitarif: 5 GB im Monat).
+  // Wer zum Tab zurueckkehrt, bekommt sofort den neuen Stand.
   render()
-  const intervall = setInterval(render, 20000)
-  return { aktualisiere: render, stop: () => clearInterval(intervall) }
+  const intervall = setInterval(() => { if (!document.hidden) render() }, 60000)
+  const wiederDa = () => { if (!document.hidden) render() }
+  document.addEventListener('visibilitychange', wiederDa)
+  return {
+    aktualisiere: render,
+    stop: () => { clearInterval(intervall); document.removeEventListener('visibilitychange', wiederDa) },
+  }
 }

@@ -73,7 +73,12 @@ test('der Schüler lädt sein Foto in die private Ablage', async ({ page }) => {
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64')
   await page.locator('#ll-foto').setInputFiles({ name: 'ich.png', mimeType: 'image/png', buffer: png })
   await expect.poll(() => db.profiles.find(p => p.id === SCHUELER.id).foto_url, { timeout: 20_000 })
-    .toMatch(/^speicher:profilfotos\/user-schueler-[^/]+\/avatar\.png\?v=\d+$/)
+    // Seit 28.11.2026 wird das Foto vor dem Hochladen neu gezeichnet und als
+    // JPG gespeichert (js/bild-verkleinern.js) - aus ich.png wird avatar.jpg.
+    // Kann der Browser es nicht neu zeichnen, geht das Original (png) weiter;
+    // hier geht es um die Ablage, nicht ums Format (das prueft
+    // tests/bild-verkleinern.spec.js).
+    .toMatch(/^speicher:profilfotos\/user-schueler-[^/]+\/avatar\.(jpg|png)\?v=\d+$/)
   expect(hoch.some(u => u.includes('/object/profilfotos/'))).toBe(true)
   expect(hoch.some(u => u.includes('/object/avatars/'))).toBe(false)
 })
