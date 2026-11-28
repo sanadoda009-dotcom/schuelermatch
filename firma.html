@@ -52,9 +52,14 @@
   <p style="color:var(--ink-soft);">Lade Arbeitgeber…</p>
 </main>
 
+<!-- Dieselbe Fusszeile auf JEDER Seite, angemeldet wie abgemeldet (28.11.2026).
+     tests/fusszeile.spec.js haelt fest, dass sie ueberall gleich ist. -->
 <footer>
   <div class="footer-inner">
-    <div class="logo"><img src="assets/logo-light.png" alt="SchülerMatch" class="footer-logo-img" width="480" height="91"></div>
+    <div>
+      <div class="logo"><img src="assets/logo-light.png" alt="SchülerMatch" class="footer-logo-img" width="480" height="91"></div>
+      <p style="margin-top:10px; font-size:0.85rem; max-width:280px; opacity:0.7;">Die Matching-Plattform nur für Schüler. Sicher, lokal, kostenlos.</p>
+    </div>
     <div class="footer-links">
       <a href="ratgeber.html">Ratgeber</a>
       <a href="ferienjob.html">Ferienjob</a>

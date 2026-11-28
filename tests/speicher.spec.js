@@ -34,7 +34,11 @@ const ERLAUBT = {
   // Der Wert lebt nur in der sessionStorage des laufenden Tabs und ist
   // für die angeforderte Funktion technisch notwendig — dieselbe
   // Kategorie wie der Login-Token, den Abschnitt 7 gesondert nennt.
-  'sm-zugang-ok': 'Zugangssperre der Bauphase (sessionStorage, technisch notwendig)',
+  // Den legt supabase-js selbst an; js/nav.js LIEST ihn nur, um oben
+  // "Zum Dashboard" statt "Login" zu zeigen (28.11.2026). Genannt als
+  // „Session-Token" in Abschnitt 7.
+  'sb-blufrvuskqiloslyxjkx-auth-token': 'Login-Sitzung von Supabase - genannt als „Session-Token"',
+  'sm-zugang-ok':'Zugangssperre der Bauphase (sessionStorage, technisch notwendig)',
 }
 
 // Schlüssel-Ausdruck -> Muster. Aus 'cv-draft-' + profile.id wird

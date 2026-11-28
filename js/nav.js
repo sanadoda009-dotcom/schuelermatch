@@ -44,3 +44,28 @@ if (nav) {
   // Meldung nicht wiederholt.
   history.replaceState(null, '', location.pathname)
 })()
+
+// Angemeldet? Dann "Zum Dashboard" statt "Login" (28.11.2026).
+//
+// ANLASS: Sanad - wer eingeloggt auf Impressum, Ratgeber oder die
+// Startseite ging, sah oben fest "Login" und keinen Weg zurueck. Das sah
+// aus wie ein Rauswurf, obwohl die Anmeldung weiter bestand.
+//
+// Bewusst ohne Netz und ohne Supabase-Bibliothek: Diese Seiten laden sie
+// nicht. Gelesen wird nur, ob im Browser eine Sitzung liegt. Ist sie
+// inzwischen ungueltig, schickt das Dashboard ohnehin zum Login.
+;(function () {
+  let sitzung = null
+  try {
+    // Genau der Eintrag, den supabase-js fuer dieses Projekt anlegt
+    // (Datenschutzerklaerung Abschnitt 7: "Session-Token").
+    sitzung = JSON.parse(localStorage.getItem('sb-blufrvuskqiloslyxjkx-auth-token'))
+  } catch { return }
+  if (!sitzung?.user || !sitzung.refresh_token) return
+  const ziel = sitzung.user.user_metadata?.role === 'firma' ? 'dashboard-firma.html' : 'dashboard-schueler.html'
+  document.querySelectorAll('nav a.btn[href="login.html"]').forEach(a => {
+    a.href = ziel
+    a.textContent = 'Zum Dashboard'
+    a.classList.add('nav-zum-dashboard')
+  })
+})()

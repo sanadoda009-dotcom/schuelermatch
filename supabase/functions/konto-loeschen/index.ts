@@ -45,6 +45,22 @@ const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
 // Der erste Ordner ist immer die Nutzer-Id (siehe js/dokument-pfad.js).
 const ABLAGEN = ['avatars', 'profilfotos', 'lebenslauf-bilder', 'verifizierung', 'zeugnisse']
 
+// CORS (28.11.2026): Der Browser ruft diese Funktion von schuelermatch.de
+// aus auf und fragt vorher per OPTIONS, ob er darf. Ohne diese Antwort kam
+// "405" zurueck - der Browser brach ab, und "Konto loeschen" ging auf der
+// echten Seite NIE. Die Tests merkten es nicht, weil sie Supabase faelschen.
+const ERLAUBT = new Set(['https://schuelermatch.de', 'https://www.schuelermatch.de'])
+// Pro Anfrage berechnet - keine gemeinsame Variable zwischen gleichzeitigen Aufrufen.
+function corsKoepfe(req: Request): Record<string, string> {
+  const o = req.headers.get('Origin') ?? ''
+  return {
+    'Access-Control-Allow-Origin': ERLAUBT.has(o) ? o : 'https://schuelermatch.de',
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Vary': 'Origin',
+  }
+}
+
 function antwort(daten: unknown, status = 200): Response {
   return new Response(JSON.stringify(daten), {
     status,
@@ -79,6 +95,14 @@ async function raeumeAblage(admin: ReturnType<typeof createClient>, ablage: stri
 }
 
 Deno.serve(async (req) => {
+  const koepfe = corsKoepfe(req)
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: koepfe })
+  const res = await bearbeite(req)
+  for (const [k, v] of Object.entries(koepfe)) res.headers.set(k, v)
+  return res
+})
+
+async function bearbeite(req: Request): Promise<Response> {
   if (req.method !== 'POST') return antwort({ fehler: 'nur POST' }, 405)
 
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
@@ -123,4 +147,4 @@ Deno.serve(async (req) => {
     // Nutzer, der damit nichts anfangen kann.
     return antwort({ fehler: 'Das Löschen hat nicht geklappt.' }, 500)
   }
-})
+}
