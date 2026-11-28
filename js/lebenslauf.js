@@ -881,7 +881,7 @@ function mitZeitlimit(promise, ms, name) {
 async function zeichneSeiten(doc, lauf) {
   const pdfjs = window.pdfjsLib
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+    pdfjs.GlobalWorkerOptions.workerSrc = 'js/vendor/pdfjs-3.11.174-pdf.worker.min.js'
   }
   const pdf = await mitZeitlimit(pdfjs.getDocument({ data: doc.output('arraybuffer') }).promise, 8000, 'PDF öffnen')
   const seiten = []

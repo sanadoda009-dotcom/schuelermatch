@@ -32,7 +32,7 @@ test('Firmen-Dashboard lädt jsPDF ebenfalls nicht vorab', async ({ page }) => {
 test('Lebenslauf-Vorschau lädt jsPDF bei Bedarf nach und erzeugt ein PDF', async ({ page }) => {
   await setupDashboard(page.context(), { user: SCHUELER, db: defaultDb({ profiles: [schuelerMitLebenslauf()] }) })
   // Für diesen Test das CDN wieder zulassen (sonst kann nichts nachgeladen werden)
-  await page.context().route(/cdnjs\.cloudflare\.com/, r => r.continue())
+  await page.context().route(/\/js\/vendor\/(pdfjs|jspdf)-/, r => r.continue())
 
   await page.goto('/lebenslauf.html')
   await expect(page.locator('.ll-karte').first()).toBeVisible({ timeout: 30_000 })

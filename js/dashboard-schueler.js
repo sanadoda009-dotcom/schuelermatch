@@ -1936,12 +1936,12 @@ async function zeichneCvMini() {
     if (!window.pdfjsLib) {
       await new Promise((ok, nein) => {
         const s = document.createElement('script')
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'
+        s.src = 'js/vendor/pdfjs-3.11.174-pdf.min.js'
         s.onload = ok; s.onerror = nein
         document.head.appendChild(s)
       })
     }
-    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/vendor/pdfjs-3.11.174-pdf.worker.min.js'
     const doc = await erzeugeLebenslaufPdf(cvExportDaten())
     const pdf = await window.pdfjsLib.getDocument({ data: doc.output('arraybuffer') }).promise
     const page = await pdf.getPage(1)

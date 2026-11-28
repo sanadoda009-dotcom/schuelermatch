@@ -43,7 +43,8 @@ function geladeneHosts() {
   const treffer = new Map()
   const dateien = [
     ...fs.readdirSync(WURZEL).filter(f => f.endsWith('.html')),
-    ...fs.readdirSync(path.join(WURZEL, 'js')).map(f => 'js/' + f),
+    // Nur Dateien: js/vendor/ (eigene Kopien der Bibliotheken) ist ein Ordner.
+    ...fs.readdirSync(path.join(WURZEL, 'js')).filter(f => f.endsWith('.js')).map(f => 'js/' + f),
   ]
   const muster = [
     /<script[^>]+src="https:\/\/([a-z0-9.\-]+)/g,

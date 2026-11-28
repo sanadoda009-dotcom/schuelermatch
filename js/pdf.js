@@ -148,7 +148,7 @@ function ladeJsPdf() {
   if (jspdfLaedt) return jspdfLaedt
   jspdfLaedt = new Promise((fertig, fehler) => {
     const s = document.createElement('script')
-    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'
+    s.src = 'js/vendor/jspdf-2.5.1.umd.min.js'
     s.onload = () => fertig()
     s.onerror = () => { jspdfLaedt = null; fehler(new Error('PDF-Bibliothek konnte nicht geladen werden')) }
     document.head.appendChild(s)

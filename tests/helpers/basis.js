@@ -109,7 +109,7 @@ function neuerUnbestaetigterUser(req) {
 // Google Fonts werden in Tests nicht gebraucht - der Browser wartet sonst
 // bei jedem Seitenaufruf auf einen echten Netzabruf.
 async function blockiereSchriften(context) {
-  await context.route(/(fonts\.googleapis\.com|fonts\.gstatic\.com)/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }))
+  await context.route(/(fonts\.googleapis\.com|fonts\.gstatic\.com|\/assets\/fonts\/)/, r => r.fulfill({ status: 200, contentType: 'text/css', body: '' }))
 }
 
 // supabase-js kommt von jsdelivr und wird zwingend gebraucht. Deshalb pro
