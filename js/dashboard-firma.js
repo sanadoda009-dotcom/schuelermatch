@@ -818,6 +818,7 @@ const ANZ_ICON = {
   start: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></svg>',
   muell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6M10 11v6M14 11v6"/></svg>',
   pfeil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  qr: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M17 21h4v-4M14 21v-3"/></svg>',
 }
 
 function anzeigeStand(job) {
@@ -880,6 +881,7 @@ function anzeigeKarte(job, bewerbungen, index) {
         <div class="anz-aktionen" role="group" aria-label="Aktionen für ${titel}">
           <button type="button" class="anz-aktion" data-edit="${job.id}">${ANZ_ICON.stift}<span>Bearbeiten</span></button>
           <button type="button" class="anz-aktion" data-duplicate="${job.id}">${ANZ_ICON.kopie}<span>Duplizieren</span></button>
+          <a class="anz-aktion" data-aushang="${job.id}" href="aushang.html?id=${encodeURIComponent(job.id)}" target="_blank" rel="noopener" title="Ein Blatt mit QR-Code fürs Schaufenster">${ANZ_ICON.qr}<span>Aushang drucken</span></a>
           <button type="button" class="anz-aktion" data-pause="${job.id}" data-aktiv="${job.aktiv}">${job.aktiv ? ANZ_ICON.pause : ANZ_ICON.start}<span>${job.aktiv ? 'Pausieren' : 'Aktivieren'}</span></button>
           <button type="button" class="anz-aktion anz-aktion--loeschen" data-delete="${job.id}" data-bew="${anzahl}">${ANZ_ICON.muell}<span>Löschen</span></button>
         </div>

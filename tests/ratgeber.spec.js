@@ -31,6 +31,8 @@ const RATGEBERSEITEN = [
   'gesundheitszeugnis.html',
   'arbeitsvertrag.html',
   'bewerbungsfoto.html',
+  'minijob-rechner.html',
+  'weihnachtsgeld.html',
 ]
 
 test('die Übersicht verlinkt jede Ratgeberseite', async ({ page }) => {

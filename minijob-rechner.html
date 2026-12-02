@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minijob-Rechner 2026 – Wie viel darf ich verdienen? – SchülerMatch</title>
+<meta name="description" content="Minijob-Rechner für Schüler: Stundenlohn und Stunden eingeben, Weihnachtsgeld dazurechnen – und sofort sehen, ob du unter der Grenze von 603 € im Monat bleibst.">
+<meta property="og:title" content="Minijob-Rechner – Wie viel darf ich verdienen? – SchülerMatch">
+<meta property="og:description" content="Stundenlohn, Stunden, Weihnachtsgeld: in Sekunden sehen, ob es ein Minijob bleibt – und wie viele Stunden noch gehen.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://schuelermatch.de/minijob-rechner.html">
+<meta property="og:image" content="https://schuelermatch.de/assets/og-bild.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="SchülerMatch – Dein erster Job. Ohne Umwege.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/monitoring.js"></script>
+<script src="js/gate.js"></script>
+<script defer src="js/tastatur.js"></script>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo"><img src="assets/logo.png" alt="SchülerMatch" class="logo-img" width="480" height="91"></a>
+  <div class="nav-links">
+    <a href="jobs.html">Jobs</a>
+    <a href="job-finder.html">Job-Finder</a>
+    <a href="jobideen.html">Jobideen</a>
+    <a href="ratgeber.html">Ratgeber</a>
+    <a href="fuer-firmen.html">Für Arbeitgeber</a>
+  </div>
+  <a href="login.html" class="btn btn-dark">Login</a>
+  <button class="nav-toggle" aria-label="Menü öffnen" aria-expanded="false"><span></span><span></span><span></span></button>
+</nav>
+<script src="js/nav.js"></script>
+
+<main class="legal-page wrap">
+  <h1>Wie viel darf ich im Minijob verdienen?</h1>
+  <p class="legal-sub">Der Rechner für Schüler – mit Weihnachts- und Urlaubsgeld</p>
+
+  <section class="rechner-block" aria-labelledby="rechner-titel">
+    <h2 id="rechner-titel" class="sr-only">Rechner</h2>
+    <form id="rechner" class="rechner-form" novalidate>
+      <div class="rechner-feld">
+        <label for="lohn">Stundenlohn</label>
+        <div class="rechner-eingabe"><input id="lohn" name="lohn" type="text" inputmode="decimal" autocomplete="off" placeholder="13,50"><span>€</span></div>
+      </div>
+
+      <div class="rechner-feld">
+        <label for="stunden">Stunden</label>
+        <div class="rechner-zeile">
+          <div class="rechner-eingabe"><input id="stunden" name="stunden" type="text" inputmode="decimal" autocomplete="off" placeholder="40"></div>
+          <select id="einheit" name="einheit" aria-label="Stunden pro Monat oder pro Woche">
+            <option value="monat">pro Monat</option>
+            <option value="woche">pro Woche</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="rechner-feld">
+        <label for="einmal">Weihnachts- oder Urlaubsgeld im Jahr <span class="rechner-optional">wenn du welches bekommst</span></label>
+        <div class="rechner-eingabe"><input id="einmal" name="einmal" type="text" inputmode="decimal" autocomplete="off" placeholder="0"><span>€</span></div>
+      </div>
+
+      <div class="rechner-feld">
+        <label for="monate">Monate, die du dieses Jahr dort arbeitest</label>
+        <select id="monate" name="monate">
+          <option value="12" selected>12 – das ganze Jahr</option>
+          <option value="11">11</option><option value="10">10</option><option value="9">9</option>
+          <option value="8">8</option><option value="7">7</option><option value="6">6</option>
+          <option value="5">5</option><option value="4">4</option><option value="3">3</option>
+          <option value="2">2</option><option value="1">1</option>
+        </select>
+      </div>
+
+      <fieldset class="rechner-feld rechner-wahl">
+        <legend>Für welches Jahr?</legend>
+        <label><input type="radio" name="jahr" value="2026" checked> 2026 <small>Grenze 603 €</small></label>
+        <label><input type="radio" name="jahr" value="2027"> ab 2027 <small>Grenze 633 €</small></label>
+      </fieldset>
+
+      <fieldset class="rechner-feld rechner-wahl">
+        <legend>Wie alt bist du?</legend>
+        <label><input type="radio" name="alter" value="u18" checked> unter 18</label>
+        <label><input type="radio" name="alter" value="18"> 18 oder älter</label>
+      </fieldset>
+    </form>
+
+    <div id="rechner-ergebnis" class="rechner-ergebnis rechner-ergebnis--leer" aria-live="polite">
+      <p class="rechner-status">Gib deinen Stundenlohn und deine Stunden ein – das Ergebnis erscheint sofort hier.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>So wird gerechnet</h2>
+    <ul>
+      <li><b>Die Grenze gilt fürs ganze Jahr.</b> Ein Minijob darf 2026 im Durchschnitt <b>603 € im Monat</b> bringen, also 7.236 € im Jahr. Ab Januar 2027 sind es 633 € im Monat. Ein einzelner Monat mit mehr Stunden ist kein Problem, solange der Durchschnitt passt.</li>
+      <li><b>Weihnachts- und Urlaubsgeld zählen mit</b>, wenn sie dir fest zustehen. Deshalb kannst du sie oben eintragen.</li>
+      <li><b>Arbeitest du nicht das ganze Jahr dort</b>, wird die Grenze kleiner: pro Monat 603 €.</li>
+      <li><b>Mehrere Minijobs werden zusammengerechnet.</b> Hast du zwei, trag die Summe ein.</li>
+      <li><b>Rentenversicherung:</b> Von deinem Lohn gehen 3,6 % in die Rentenversicherung. Du kannst dich mit einem kurzen Antrag bei deinem Arbeitgeber davon befreien lassen – dann bekommst du alles ausgezahlt.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Und der Mindestlohn?</h2>
+    <p>Unter 18 gilt der gesetzliche Mindestlohn für dich noch nicht. Wenn du 18 bist, steht dir der gesetzliche Mindestlohn zu: <b>13,90 € pro Stunde</b>, ab dem 1. Januar 2027 <b>14,60 €</b>
+      <span class="angabe-stand">(Stand dieser Angabe: Dezember 2026 &middot;
+      <a href="https://www.bmas.de/DE/Arbeit/Arbeitsrecht/Mindestlohn/mindestlohn.html" target="_blank" rel="noopener">aktuelle Höhe beim Bundesministerium für Arbeit</a>)</span>.
+      Was für dein Alter ein fairer Lohn ist, steht unter <a href="fairer-lohn.html">Fairer Lohn</a>.</p>
+  </section>
+
+  <section class="legal-highlight">
+    <h2>Bekommst du Weihnachtsgeld?</h2>
+    <p>Ob dir als Minijobber Weihnachtsgeld zusteht – und wie viel –, erklären wir in einem eigenen Ratgeber: <a href="weihnachtsgeld.html">Weihnachtsgeld im Minijob</a>.</p>
+    <div class="fehler-knoepfe" style="justify-content:flex-start;">
+      <a class="btn btn-green" href="jobs.html">Minijobs in deiner Nähe</a>
+      <a class="btn btn-outline" href="weihnachtsgeld.html">Weihnachtsgeld im Minijob</a>
+    </div>
+    <p class="firma-hinweis">Der Rechner ist eine Orientierung, keine Rechtsberatung. Verbindlich sind die Angaben der <a href="https://www.minijob-zentrale.de" target="_blank" rel="noopener noreferrer">Minijob-Zentrale</a>.</p>
+  </section>
+</main>
+
+<!-- Dieselbe Fusszeile auf JEDER Seite, angemeldet wie abgemeldet (28.11.2026).
+     tests/fusszeile.spec.js haelt fest, dass sie ueberall gleich ist. -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="logo"><img src="assets/logo-light.png" alt="SchülerMatch" class="footer-logo-img" width="480" height="91"></div>
+      <p style="margin-top:10px; font-size:0.85rem; max-width:280px; opacity:0.7;">Die Matching-Plattform nur für Schüler. Sicher, lokal, kostenlos.</p>
+    </div>
+    <div class="footer-links">
+      <a href="ratgeber.html">Ratgeber</a>
+      <a href="ferienjob.html">Ferienjob</a>
+      <a href="fairer-lohn.html">Fairer Lohn</a>
+      <a href="minijob-rechner.html">Minijob-Rechner</a>
+      <a href="weihnachtsgeld.html">Weihnachtsgeld</a>
+      <a href="taschengeld.html">Taschengeld</a>
+      <a href="gesundheitszeugnis.html">Gesundheitszeugnis</a>
+      <a href="arbeitsvertrag.html">Arbeitsvertrag</a>
+      <a href="bewerbungsfoto.html">Bewerbungsfoto</a>
+      <a href="fuer-firmen.html">Für Arbeitgeber</a>
+      <a href="eltern.html">Für Eltern</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="job-finder.html">Job-Finder</a>
+      <a href="jobideen.html">Jobideen</a>
+      <a href="jugendarbeitsschutz.html">Jugendarbeitsschutz</a>
+      <a href="mailto:sanadoda009@gmail.com">Kontakt</a>
+    </div>
+  </div>
+  <div class="footer-bottom wrap">© 2026 SchülerMatch</div>
+</footer>
+
+<script type="module" src="js/minijob-rechner.js"></script>
+</body>
+</html>

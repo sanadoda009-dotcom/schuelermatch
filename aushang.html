@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aushang drucken – SchülerMatch</title>
+<meta name="description" content="Ein Aushang mit QR-Code zu deiner Anzeige – zum Ausdrucken für Schaufenster, Kasse oder Schwarzes Brett.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/monitoring.js"></script>
+<script src="js/gate.js"></script>
+<script defer src="js/tastatur.js"></script>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+</head>
+<body class="aushang-body">
+
+<nav>
+  <a href="index.html" class="logo"><img src="assets/logo.png" alt="SchülerMatch" class="logo-img" width="480" height="91"></a>
+  <div class="nav-links">
+    <a href="jobs.html">Jobs</a>
+    <a href="job-finder.html">Job-Finder</a>
+    <a href="jobideen.html">Jobideen</a>
+    <a href="ratgeber.html">Ratgeber</a>
+    <a href="fuer-firmen.html">Für Arbeitgeber</a>
+  </div>
+  <a href="login.html" class="btn btn-dark">Login</a>
+  <button class="nav-toggle" aria-label="Menü öffnen" aria-expanded="false"><span></span><span></span><span></span></button>
+</nav>
+<script src="js/nav.js"></script>
+
+<main class="aushang-seite wrap">
+  <!-- Alles in .aushang-leiste erscheint nur am Bildschirm, nicht auf dem Papier. -->
+  <div class="aushang-leiste">
+    <div>
+      <h1>Aushang zum Ausdrucken</h1>
+      <p class="aushang-erklaerung">Häng ihn ins Schaufenster, an die Kasse oder ans Schwarze Brett. Schüler scannen den QR-Code mit der Handykamera und landen direkt bei deiner Anzeige.</p>
+      <p class="aushang-hinweis" id="aushang-hinweis" hidden></p>
+    </div>
+    <div class="aushang-knoepfe">
+      <button type="button" class="btn btn-green" id="aushang-drucken" disabled>Drucken oder als PDF speichern</button>
+      <a class="btn btn-outline" href="dashboard-firma.html?ansicht=jobs">Zurück zu meinen Anzeigen</a>
+    </div>
+  </div>
+
+  <div class="aushang-rahmen" id="aushang-rahmen">
+    <article class="aushang-blatt" id="aushang" aria-live="polite">
+      <p class="aushang-laden">Lade deine Anzeige …</p>
+    </article>
+  </div>
+</main>
+
+<!-- Dieselbe Fusszeile auf JEDER Seite, angemeldet wie abgemeldet (28.11.2026).
+     tests/fusszeile.spec.js haelt fest, dass sie ueberall gleich ist. -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="logo"><img src="assets/logo-light.png" alt="SchülerMatch" class="footer-logo-img" width="480" height="91"></div>
+      <p style="margin-top:10px; font-size:0.85rem; max-width:280px; opacity:0.7;">Die Matching-Plattform nur für Schüler. Sicher, lokal, kostenlos.</p>
+    </div>
+    <div class="footer-links">
+      <a href="ratgeber.html">Ratgeber</a>
+      <a href="ferienjob.html">Ferienjob</a>
+      <a href="fairer-lohn.html">Fairer Lohn</a>
+      <a href="minijob-rechner.html">Minijob-Rechner</a>
+      <a href="weihnachtsgeld.html">Weihnachtsgeld</a>
+      <a href="taschengeld.html">Taschengeld</a>
+      <a href="gesundheitszeugnis.html">Gesundheitszeugnis</a>
+      <a href="arbeitsvertrag.html">Arbeitsvertrag</a>
+      <a href="bewerbungsfoto.html">Bewerbungsfoto</a>
+      <a href="fuer-firmen.html">Für Arbeitgeber</a>
+      <a href="eltern.html">Für Eltern</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="job-finder.html">Job-Finder</a>
+      <a href="jobideen.html">Jobideen</a>
+      <a href="jugendarbeitsschutz.html">Jugendarbeitsschutz</a>
+      <a href="mailto:sanadoda009@gmail.com">Kontakt</a>
+    </div>
+  </div>
+  <div class="footer-bottom wrap">© 2026 SchülerMatch</div>
+</footer>
+
+<script type="module" src="js/aushang.js"></script>
+</body>
+</html>

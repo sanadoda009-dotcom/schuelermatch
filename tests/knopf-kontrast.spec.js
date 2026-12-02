@@ -88,6 +88,8 @@ for (const [name, pfad] of [
   ['Registrierung', '/register.html'],
   ['Job-Alarm abbestellen', '/job-alarm-aus.html'],
   ['Firmen-Mails abbestellen', '/firma-mails-aus.html'],
+  ['Minijob-Rechner', '/minijob-rechner.html'],
+  ['Weihnachtsgeld', '/weihnachtsgeld.html'],
 ]) {
   test(`Knöpfe sind lesbar: ${name}`, async ({ page }) => {
     await page.goto(pfad)

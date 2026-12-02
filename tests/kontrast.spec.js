@@ -44,6 +44,8 @@ test.describe('öffentliche Seiten', () => {
     ['Registrierung', '/register.html'],
     ['Job-Alarm abbestellen', '/job-alarm-aus.html'],
     ['Firmen-Mails abbestellen', '/firma-mails-aus.html'],
+    ['Minijob-Rechner', '/minijob-rechner.html'],
+    ['Weihnachtsgeld', '/weihnachtsgeld.html'],
   ]) {
     test(`Texte sind lesbar: ${name}`, async ({ page }) => {
       await setupDashboard(page.context(), {})

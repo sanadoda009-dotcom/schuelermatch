@@ -2930,7 +2930,7 @@ main[tabindex="-1"]:focus { outline: none; }
 }
 
 /* Eltern: ruhiger, ohne Weg-Motiv. */
-.eltern-block { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
+.eltern-block, .neben-block { margin-top: 34px; padding-top: 26px; border-top: 1px solid var(--line); }
 .eltern-vorspann { color: var(--ink-soft); font-size: 0.9rem; margin: -4px 0 0; }
 
 @media (max-width: 560px) {
@@ -4095,3 +4095,187 @@ main[tabindex="-1"]:focus { outline: none; }
 /* Beschreibung in den Vorschau-Fenstern (24.11.2026), wie auf job.html */
 .job-beschreibung-fenster { font-size: 0.95rem; line-height: 1.7; color: var(--ink); }
 .job-beschreibung-fenster p { margin: 0; }
+
+/* ============================================================
+   AUSHANG ZUM AUSDRUCKEN (2.12.2026) - aushang.html, js/aushang.js
+   Das Blatt ist in Millimetern gebaut: 210 x 297 = A4. Am Bildschirm
+   zeigt es dasselbe, auf schmalen Geraeten verkleinert (zoom per JS).
+   ============================================================ */
+.aushang-seite { padding-top: 32px; padding-bottom: 64px; }
+.aushang-leiste {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 18px 32px;
+  max-width: 210mm; margin: 0 auto 24px;
+}
+.aushang-leiste h1 { font-size: clamp(1.6rem, 3vw, 2.1rem); }
+.aushang-erklaerung { margin: 8px 0 0; max-width: 56ch; color: var(--ink-soft); line-height: 1.6; }
+.aushang-hinweis {
+  margin: 12px 0 0; max-width: 60ch; padding: 10px 14px; border-radius: 10px;
+  background: #fff6e0; border: 1px solid #f0d9a0; color: #6b4e00; font-size: 0.92rem; line-height: 1.5;
+}
+.aushang-knoepfe { display: flex; flex-wrap: wrap; gap: 10px; }
+.aushang-knoepfe .btn { justify-content: center; text-align: center; }
+.aushang-knoepfe .btn:disabled { opacity: 0.55; cursor: progress; }
+.aushang-rahmen { max-width: 210mm; margin: 0 auto; }
+
+.aushang-blatt {
+  box-sizing: border-box; width: 210mm; height: 297mm; padding: 14mm 16mm 12mm;
+  display: flex; flex-direction: column; overflow: hidden; position: relative;
+  background: #fff; color: var(--ink); border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(22,26,31,0.06), 0 18px 48px rgba(22,26,31,0.12);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.aushang-blatt--leer { height: auto; min-height: 120mm; justify-content: center; align-items: center; text-align: center; }
+.aushang-laden { margin: auto; color: var(--ink-soft); }
+.aushang-fehler h2 { font-size: 1.5rem; margin-bottom: 8px; }
+.aushang-fehler p { color: var(--ink-soft); max-width: 46ch; margin: 0 auto 14px; line-height: 1.6; }
+
+.aushang-balken {
+  position: absolute; inset: 0 0 auto 0; height: 6mm;
+  background-color: var(--match-green-dark); background-image: linear-gradient(120deg, var(--match-green), var(--indigo));
+}
+.aushang-kopf { display: flex; align-items: center; justify-content: space-between; margin-top: 4mm; }
+.aushang-logo { width: 46mm; height: auto; }
+.aushang-marke {
+  font-family: 'IBM Plex Mono', monospace; font-size: 10pt; font-weight: 500; letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 2mm 3.5mm; border: 0.4mm solid var(--line); border-radius: 99px; color: var(--ink-soft);
+}
+.aushang-ruf {
+  margin: 14mm 0 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700;
+  font-size: 40pt; line-height: 1; letter-spacing: -0.02em; color: var(--match-green-dark);
+}
+.aushang-titel {
+  margin-top: 5mm; font-size: 26pt; line-height: 1.12; letter-spacing: -0.01em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.aushang-firma { margin: 3mm 0 0; font-size: 14pt; font-weight: 600; color: var(--ink-soft); }
+.aushang-fakten {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 9mm 0 0;
+}
+.aushang-fakten div { padding: 3.5mm 4.5mm; border-radius: 3mm; background: var(--paper); border: 0.3mm solid var(--line); }
+.aushang-fakten dt {
+  font-family: 'IBM Plex Mono', monospace; font-size: 8.5pt; font-weight: 500; text-transform: uppercase;
+  letter-spacing: 0.06em; color: var(--ink-soft);
+}
+.aushang-fakten dd {
+  margin: 1mm 0 0; font-size: 14pt; font-weight: 600; line-height: 1.25;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.aushang-text {
+  margin: 7mm 0 0; font-size: 12pt; line-height: 1.55; color: var(--ink);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
+}
+
+.aushang-qr-feld {
+  margin-top: auto; display: flex; align-items: center; gap: 9mm;
+  padding: 7mm; border: 0.6mm solid var(--ink); border-radius: 5mm;
+}
+.aushang-qr { flex: none; width: 66mm; height: 66mm; }
+.aushang-schritte {
+  list-style: none; counter-reset: aushang; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm;
+  margin: 10mm 0 9mm; padding: 0;
+}
+.aushang-schritte li { counter-increment: aushang; display: flex; flex-direction: column; gap: 1mm; }
+.aushang-schritte li::before {
+  content: counter(aushang); display: grid; place-items: center; width: 9mm; height: 9mm; margin-bottom: 2mm;
+  border-radius: 50%; background: var(--match-green-dark); color: #fff;
+  font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 13pt;
+}
+.aushang-schritte b { font-size: 13pt; }
+.aushang-schritte span { font-size: 10.5pt; line-height: 1.4; color: var(--ink-soft); }
+.aushang-qr svg { display: block; width: 100%; height: 100%; }
+.aushang-qr-text p { margin: 0; font-size: 12.5pt; line-height: 1.5; }
+.aushang-scan {
+  font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 26pt !important; line-height: 1.05 !important;
+  margin-bottom: 3mm !important;
+}
+.aushang-adresse { margin-top: 4mm !important; font-family: 'IBM Plex Mono', monospace; font-size: 11pt !important; color: var(--match-green-dark); font-weight: 500; }
+.aushang-fuss { margin: 6mm 0 0; text-align: center; font-size: 9.5pt; color: var(--ink-soft); }
+.aushang-titel { color: var(--ink); }
+
+@media (max-width: 640px) {
+  .aushang-seite { padding-top: 20px; }
+  .aushang-knoepfe, .aushang-knoepfe .btn { width: 100%; }
+  .aushang-blatt { border-radius: 2px; }
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  .aushang-body nav, .aushang-body footer, .aushang-body .aushang-leiste, .aushang-body #sm-gate { display: none !important; }
+  .aushang-body, .aushang-body main.aushang-seite { background: #fff !important; padding: 0 !important; margin: 0 !important; }
+  .aushang-body .aushang-rahmen { max-width: none; margin: 0; }
+  .aushang-body .aushang-blatt { zoom: 1 !important; box-shadow: none; border-radius: 0; break-inside: avoid; page-break-after: avoid; }
+}
+a.anz-aktion { text-decoration: none; }
+
+/* ============================================================
+   MINIJOB-RECHNER (2.12.2026) - minijob-rechner.html
+   ============================================================ */
+.rechner-block {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start;
+  margin: 28px 0 8px;
+}
+.rechner-form {
+  display: grid; gap: 18px; padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: #fff;
+}
+.rechner-feld { display: grid; gap: 7px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.rechner-feld > label, .rechner-feld legend { font-weight: 600; font-size: 0.95rem; color: var(--ink); padding: 0; }
+.rechner-optional { font-weight: 400; color: var(--ink-soft); font-size: 0.86rem; }
+.rechner-zeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+.rechner-eingabe {
+  display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.rechner-eingabe:focus-within { border-color: var(--match-green-dark); box-shadow: 0 0 0 3px rgba(0,200,150,0.18); }
+.rechner-eingabe input {
+  flex: 1; min-width: 0; min-height: 48px; padding: 10px 14px; border: 0; background: transparent;
+  font: inherit; font-size: 1.1rem; font-variant-numeric: tabular-nums; color: var(--ink); outline: none;
+}
+.rechner-eingabe span { padding-right: 14px; color: var(--ink-soft); font-weight: 600; }
+.rechner-form select {
+  min-height: 48px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+  font: inherit; color: var(--ink);
+}
+.rechner-wahl { display: flex; flex-wrap: wrap; gap: 8px 10px; }
+.rechner-wahl legend { width: 100%; margin-bottom: 7px; }
+.rechner-wahl label {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--paper); cursor: pointer; font-size: 0.95rem;
+}
+.rechner-wahl label:has(input:checked) { border-color: var(--match-green-dark); background: rgba(0,200,150,0.08); }
+.rechner-wahl small { color: var(--ink-soft); font-size: 0.8rem; }
+.rechner-wahl input { accent-color: var(--match-green-dark); width: 18px; height: 18px; margin: 0; }
+
+.rechner-ergebnis {
+  position: sticky; top: 90px; padding: 26px; border-radius: 18px; border: 1px solid var(--line); background: var(--paper);
+}
+.rechner-ergebnis--ok { background: rgba(0,200,150,0.08); border-color: rgba(0,121,92,0.35); }
+.rechner-ergebnis--drueber { background: rgba(165,68,44,0.06); border-color: rgba(165,68,44,0.35); }
+.rechner-ergebnis .rechner-status { margin: 0; font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 1.45rem; line-height: 1.2; }
+.rechner-ergebnis.rechner-ergebnis--leer .rechner-status { font-family: inherit; font-weight: 400; font-size: 1rem; color: var(--ink-soft); line-height: 1.6; }
+.rechner-ergebnis.rechner-ergebnis--ok .rechner-status { color: var(--match-green-dark); }
+.rechner-ergebnis.rechner-ergebnis--drueber .rechner-status { color: var(--coral); }
+.rechner-ergebnis .rechner-satz { margin: 8px 0 0; line-height: 1.6; }
+.rechner-zahlen { display: grid; gap: 0; margin: 18px 0 0; }
+.rechner-zahlen div {
+  display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid var(--line);
+}
+.rechner-zahlen dt { color: var(--ink-soft); font-size: 0.92rem; }
+.rechner-zahlen dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rechner-ergebnis .rechner-netto { margin: 14px 0 0; font-size: 0.92rem; line-height: 1.6; color: var(--ink-soft); }
+.rechner-ergebnis .rechner-warnung {
+  margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: #fff6e0; border: 1px solid #f0d9a0;
+  color: #6b4e00; font-size: 0.92rem; line-height: 1.55;
+}
+@media (max-width: 820px) {
+  .rechner-block { grid-template-columns: minmax(0, 1fr); }
+  .rechner-ergebnis { position: static; }
+  .rechner-form { padding: 18px; }
+}
+
+/* Musternachricht zum Kopieren (weihnachtsgeld.html) */
+.muster-nachricht {
+  margin: 14px 0 0; padding: 18px 22px; border-left: 4px solid var(--match-green-dark);
+  border-radius: 0 14px 14px 0; background: var(--paper); font-size: 0.98rem; line-height: 1.65;
+}
+.muster-nachricht p { margin: 0 0 10px; }
+.muster-nachricht p:last-child { margin-bottom: 0; }
