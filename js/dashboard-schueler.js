@@ -19,6 +19,7 @@ import { sichereMediaUrl } from './sicher.js'
 import { initBilder, bilderVorbereiten, anzeigeUrl, speicherVerweis, pfadAusVerweis } from './bilder.js'
 import { initJobAlarm } from './job-alarm.js'
 import { initKontoLoeschen } from './konto-loeschen.js'
+import { waehleAehnliche, ladeKandidaten } from './aehnliche-jobs.js'
 
 let profile
 let bloecke = []
@@ -461,6 +462,8 @@ let meineBewerbungen = []
 let mbFirmen = new Map()
 let mbFilter = 'alle'
 let mbSortierung = 'neu'
+// Neueste freie Anzeigen fuer "Aehnliche Jobs" bei Absage/beendet (2.12.2026).
+let mbKandidaten = []
 
 function istEntschieden(b) {
   return b.status === 'angenommen' || b.status === 'abgelehnt'
@@ -514,7 +517,7 @@ async function renderMeineBewerbungen() {
   const { data } = await supabase.from('bewerbungen')
     // `*` statt einer Spaltenliste: Fehlt eine neuere Spalte, kommt einfach
     // weniger zurueck, statt dass die ganze Abfrage scheitert.
-    .select('*, job:job_id(id, titel, ort, stundenlohn, kategorie, firma_name, firma_id, aktiv)')
+    .select('*, job:job_id(id, titel, ort, stundenlohn, kategorie, arbeitszeit, firma_name, firma_id, aktiv)')
     .eq('schueler_id', profile.id)
     .order('erstellt_am', { ascending: false })
 
@@ -547,6 +550,12 @@ async function renderMeineBewerbungen() {
       for (const f of firmen || []) mbFirmen.set(f.id, f)
     } catch { /* ohne Logos weiter */ }
   }
+
+  // Nur laden, wenn es eine Absage oder eine beendete Anzeige gibt -
+  // nur dort stehen die Vorschlaege.
+  mbKandidaten = meineBewerbungen.some(b => ['absage', 'beendet'].includes(bewerbungsStand(b)))
+    ? await ladeKandidaten()
+    : []
 
   zeichneMeineBewerbungen()
 }
@@ -618,11 +627,41 @@ function zeichneMeineBewerbungen() {
     zeichneMeineBewerbungen()
     container.querySelector(`.mb-filter-knopf[data-mb-filter="${mbFilter}"]`)?.focus()
   }))
+  // Ein Vorschlag oeffnet die Anzeige gleich hier im Fenster, wenn sie in
+  // der geladenen Jobliste steht - sonst ueber die Adresse (?job=).
+  container.querySelectorAll('[data-aehnlich]').forEach(a => a.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    if (!alleJobs.some(j => j.id === a.dataset.aehnlich)) return
+    e.preventDefault()
+    oeffneDetail(a.dataset.aehnlich)
+  }))
   container.querySelector('#mb-sortierung')?.addEventListener('change', (e) => {
     mbSortierung = e.target.value
     zeichneMeineBewerbungen()
     container.querySelector('#mb-sortierung')?.focus()
   })
+}
+
+// "Aehnliche Jobs" unter einer Absage oder beendeten Anzeige (2.12.2026).
+// Vorher fuehrte nur ein Knopf zur ganzen Jobliste - wer gerade eine
+// Absage bekommen hat, soll gleich sehen, wo es weitergeht.
+function aehnlicheFuerBewerbung(b) {
+  const job = b.job || {}
+  const vorschlaege = waehleAehnliche(
+    { id: job.id, ort: job.ort || profile.ort, kategorie: job.kategorie, arbeitszeit: job.arbeitszeit },
+    mbKandidaten,
+    { ohne: meineBewerbungen.map(x => x.job_id), alter: profile.alter_jahre ?? null })
+  if (!vorschlaege.length) return ''
+  return `
+    <div class="mb-aehnlich">
+      <p class="mb-aehnlich-kopf">Ähnliche Jobs, die gerade frei sind</p>
+      <ul>${vorschlaege.map(j => `
+        <li><a href="dashboard-schueler.html?job=${encodeURIComponent(j.id)}" data-aehnlich="${escapeHtml(j.id)}">
+          <b>${escapeHtml(j.titel || 'Job')}</b>
+          <span>${[j.ort, j.stundenlohn ? lohnText(j.stundenlohn) + ' €/Std' : '', j.firma_name].filter(Boolean).map(escapeHtml).join(' · ')}</span>
+        </a></li>`).join('')}
+      </ul>
+    </div>`
 }
 
 function bewerbungKarte(b, index = 0) {
@@ -714,12 +753,14 @@ function bewerbungKarte(b, index = 0) {
           <p>${geloescht
             ? '<b>Die Firma hat diese Anzeige gelöscht.</b> Auf diese Bewerbung kommt keine Antwort mehr – das liegt nicht an dir.'
             : '<b>Die Anzeige ist nicht mehr online</b> – meistens ist die Stelle dann vergeben. Antwortet die Firma doch noch, siehst du es hier und bekommst eine E-Mail.'}</p>
+          ${aehnlicheFuerBewerbung(b)}
           <a class="btn btn-outline bew-beendet-weiter" href="dashboard-schueler.html?ansicht=jobs">Andere Jobs ansehen</a>
         </div>` : ''}
       ${absage ? `
         <div class="bew-absage">
           <p class="bew-absage-grund">${escapeHtml(absage.satz)}</p>
           <p class="bew-trost">${escapeHtml(absage.trost)}</p>
+          ${aehnlicheFuerBewerbung(b)}
         </div>` : ''}
 
       <div class="mb-fuss">

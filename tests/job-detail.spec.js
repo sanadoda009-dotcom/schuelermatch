@@ -13,7 +13,7 @@ test('rendert Job mit Titel, Lohn, Aufrufen und Bewerben-CTA', async ({ page }) 
   await page.goto(`/job.html?id=${JOB_ID}`)
   await expect(page.locator('h1')).toHaveText('Mathe-Nachhilfe für 7. Klasse')
   await expect(page.locator('.job-eckdaten')).toContainText('16 €/Std')
-  await expect(page.locator('.job-frische')).toContainText('17 Aufrufe')
+  await expect(page.locator('#job-detail .job-frische')).toContainText('17 Aufrufe')
   // Seit dem 2.9. steht der Bewerben-Knopf ZWEIMAL auf der Seite: oben
   // der schnelle, unten der mit Erklaerung. Bei langen Anzeigenseiten
   // ist das ueblich - wer unten ankommt, soll nicht zurueckscrollen.

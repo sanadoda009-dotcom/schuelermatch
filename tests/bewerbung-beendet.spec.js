@@ -31,7 +31,7 @@ test('gelöschte Anzeige: „Beendet“, ehrlich gesagt, mit Weg zu anderen Jobs
   await expect(karte.locator('.bew-beendet')).toContainText('keine Antwort mehr')
   await expect(karte.locator('.bew-beendet')).toContainText('nicht an dir')
   await expect(karte).not.toContainText('Antwort steht aus')
-  await expect(karte.locator('.bew-beendet a')).toHaveAttribute('href', 'dashboard-schueler.html?ansicht=jobs')
+  await expect(karte.locator('.bew-beendet a.bew-beendet-weiter')).toHaveAttribute('href', 'dashboard-schueler.html?ansicht=jobs')
 })
 
 test('pausierte oder abgelaufene Anzeige: beendet, aber die Firma kann noch antworten', async ({ page }) => {

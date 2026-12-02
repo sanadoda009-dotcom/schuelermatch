@@ -185,6 +185,9 @@
             <label for="job-verfuegbarkeit">Verfügbarkeit (Details)</label>
             <input type="text" id="job-verfuegbarkeit" placeholder="z.B. Sa & So, 10–16 Uhr">
           </div>
+          <!-- Passen Alter und Zeiten zusammen? (2.12.2026, js/jugendschutz.js
+               arbeitszeitWarnungen). Nur ein Hinweis - veroeffentlichen geht trotzdem. -->
+          <div class="arbeitszeit-warnung" id="arbeitszeit-warnung" role="status" hidden></div>
         </div>
 
         <!-- Schritt 5: Beschreibung in drei Fragen (24.11.2026).
@@ -215,6 +218,7 @@
         <div class="wizard-step" data-step="6">
           <h2 class="wizard-frage">Passt alles?</h2>
           <p class="wizard-hint">Prüfe kurz und veröffentliche deine Anzeige.</p>
+          <div class="arbeitszeit-warnung" id="arbeitszeit-warnung-ende" role="status" hidden></div>
           <div class="wizard-zusammenfassung" id="wizard-zusammenfassung"></div>
         </div>
 

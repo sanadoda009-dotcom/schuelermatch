@@ -57,7 +57,7 @@ test.describe('Alter der Anzeige', () => {
     await setupDashboard(page.context(), { db })
     await page.goto('/job.html?id=' + db.jobs[0].id)
     await expect(page.locator('h1')).toBeVisible({ timeout: 15_000 })
-    return (await page.locator('.job-frische').innerText()).toLowerCase()
+    return (await page.locator('#job-detail .job-frische').innerText()).toLowerCase()
   }
 
   // Klasse umbenannt am 2.9.2026: Das Alter der Anzeige steht jetzt an
@@ -87,8 +87,8 @@ test.describe('Alter der Anzeige', () => {
     await setupDashboard(page.context(), { db })
     await page.goto('/job.html?id=' + db.jobs[0].id)
     await expect(page.locator('h1')).toBeVisible({ timeout: 15_000 })
-    await expect(page.locator('.job-frische')).toHaveClass(/job-alt/)
-    expect((await page.locator('.job-frische').innerText()).toLowerCase()).toContain('monaten')
+    await expect(page.locator('#job-detail .job-frische')).toHaveClass(/job-alt/)
+    expect((await page.locator('#job-detail .job-frische').innerText()).toLowerCase()).toContain('monaten')
   })
 
   test('junge Anzeigen werden nicht hervorgehoben', async ({ page }) => {
@@ -98,7 +98,7 @@ test.describe('Alter der Anzeige', () => {
     await setupDashboard(page.context(), { db })
     await page.goto('/job.html?id=' + db.jobs[0].id)
     await expect(page.locator('h1')).toBeVisible({ timeout: 15_000 })
-    await expect(page.locator('.job-frische')).not.toHaveClass(/job-alt/)
+    await expect(page.locator('#job-detail .job-frische')).not.toHaveClass(/job-alt/)
   })
 })
 

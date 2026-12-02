@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js'
-import { pruefeMindestalter, hinweisFuer } from './jugendschutz.js'
+import { pruefeMindestalter, hinweisFuer, arbeitszeitWarnungen } from './jugendschutz.js'
 import { hole, zeigeLadefehler, verstaendlich } from './zustand.js'
 import { requireAuth, logout } from './session.js'
 import { ICONS } from './icons.js'
@@ -416,6 +416,24 @@ function zeigeAltersHinweis() {
   const text = hinweisFuer(document.getElementById('job-mindestalter').value)
   box.textContent = text || ''
   box.hidden = !text
+}
+
+// Passen Alter, Arbeitszeit und Zeiten zusammen? (2.12.2026)
+// Nur ein Hinweis: Sanad will ausdruecklich, dass man trotzdem
+// veroeffentlichen kann - deshalb steht das NICHT in pruefeJobFormular.
+function zeigeArbeitszeitWarnung() {
+  const warnungen = arbeitszeitWarnungen(sammleFormular())
+  const html = warnungen.length
+    ? `<p class="aw-kopf">Bitte prüf das noch einmal</p>
+       <ul>${warnungen.map(w => `<li>${escapeHtml(w)}</li>`).join('')}</ul>
+       <p class="aw-fuss">Du kannst die Anzeige trotzdem veröffentlichen. Die Regeln im Überblick: <a href="jugendarbeitsschutz.html" target="_blank" rel="noopener">Jugendarbeitsschutz</a></p>`
+    : ''
+  for (const id of ['arbeitszeit-warnung', 'arbeitszeit-warnung-ende']) {
+    const box = document.getElementById(id)
+    if (!box) continue
+    box.innerHTML = html
+    box.hidden = !warnungen.length
+  }
 }
 
 function sammleFormular() {
@@ -1230,6 +1248,7 @@ init()
    Jobboerse (jobKarteHtml aus js/job-karte.js) - keine Nachbildung, die
    irgendwann abweicht. */
 function zeigeVorschau() {
+  zeigeArbeitszeitWarnung()
   const karte = document.getElementById('pv-karte')
   if (!karte || !profile) return
   const d = sammleFormular()

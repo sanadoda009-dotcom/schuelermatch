@@ -124,3 +124,111 @@ export function brauchtEinwilligung(alter) {
   if (n === null) return true
   return n < EINWILLIGUNG_BIS
 }
+
+// ---------------------------------------------------------------------
+// Passen Alter und Arbeitszeit einer Anzeige zusammen? (2.12.2026)
+//
+// Bisher stand nur ein allgemeiner Hinweis unter der Alterswahl. Eine
+// Anzeige "ab 13, abends" oder "ab 14, Sa & So 10–16 Uhr" ging ohne ein
+// Wort durch, obwohl jugendarbeitsschutz.html genau das ausschliesst.
+//
+// Sanads Vorgabe: WARNEN, NICHT SPERREN. Die Firma kann trotzdem
+// veroeffentlichen - es gibt Ausnahmen (Ferien, Gaststaetten ab 16,
+// Landwirtschaft), und die Freitext-Zeiten koennen wir nur grob lesen.
+//
+// Die Regeln folgen jugendarbeitsschutz.html (vereinfacht), dazu
+// § 14 JArbSchG (6–20 Uhr, Gaststaetten ab 16 bis 22 Uhr) und die Liste
+// erlaubter Taetigkeiten in § 2 KindArbSchV.
+//
+// Gibt eine Liste kurzer Saetze zurueck, leer = nichts aufgefallen.
+
+// Kategorien, die NICHT in der Liste erlaubter Taetigkeiten fuer
+// 13- und 14-Jaehrige stehen (§ 2 KindArbSchV). "Lieferung & Kurier"
+// fehlt hier mit Absicht: Zeitungen austragen gehoert dazu und ist erlaubt.
+export const NICHT_FUER_KINDER = ['Verkauf', 'Gastronomie', 'Büro & Organisation', 'Technik & Computer']
+
+// Liest Uhrzeiten aus einem Freitext wie "Sa & So, 10–16 Uhr",
+// "Mo–Fr 15:30-17:00", "ab 19 Uhr", "bis 21 Uhr".
+// Absichtlich nur mit "Uhr" oder hh:mm - sonst wuerde "2–4 Std/Woche"
+// als 2 bis 4 Uhr gelesen.
+export function leseUhrzeiten(text) {
+  const t = String(text || '')
+  const zahl = (h, m) => Number(h) + (m ? Number(m) / 60 : 0)
+  const spannen = []
+  const einzeln = []
+  const SPANNE = /(\d{1,2})(?:[:.](\d{2}))?\s*(?:uhr\s*)?(?:–|—|-|bis)\s*(\d{1,2})(?:[:.](\d{2}))?\s*uhr/gi
+  const SPANNE_HHMM = /(\d{1,2})[:.](\d{2})\s*(?:–|—|-|bis)\s*(\d{1,2})[:.](\d{2})/g
+  let rest = t
+  for (const re of [SPANNE, SPANNE_HHMM]) {
+    rest = rest.replace(re, (_, h1, m1, h2, m2) => {
+      const von = zahl(h1, m1), bis = zahl(h2, m2)
+      if (von <= 24 && bis <= 24) spannen.push({ von, bis })
+      return ' '
+    })
+  }
+  for (const m of rest.matchAll(/(\d{1,2})(?:[:.](\d{2}))?\s*uhr/gi)) {
+    const h = zahl(m[1], m[2])
+    if (h <= 24) einzeln.push(h)
+  }
+  return { spannen, einzeln }
+}
+
+// Nennt der Freitext das Wochenende? "So" allein ist ein gewoehnliches
+// Wort ("so oft du willst") - deshalb nur in Verbindung wie "Sa & So".
+export function nenntWochenende(text) {
+  const t = String(text || '')
+  return /\b(samstags?|sonntags?|wochenenden?)\b/i.test(t) ||
+    /\bSa\b/.test(t) ||
+    /\b(Mo|Di|Mi|Do|Fr|Sa)\.?\s*(?:&|und|\/|–|-|,|bis)\s*So\b/.test(t)
+}
+
+const uhr = h => {
+  const std = Math.floor(h), min = Math.round((h - std) * 60)
+  return min ? `${std}:${String(min).padStart(2, '0')} Uhr` : `${std} Uhr`
+}
+
+export function arbeitszeitWarnungen({ mindestalter, arbeitszeit, verfuegbarkeit, kategorie } = {}) {
+  const alter = alsAlter(mindestalter)
+  if (alter === null || alter >= 18) return []
+
+  const kind = alter <= 14
+  const { spannen, einzeln } = leseUhrzeiten(verfuegbarkeit)
+  const enden = [...spannen.map(s => s.bis), ...einzeln]
+  const anfaenge = [...spannen.map(s => s.von), ...einzeln]
+  const spaetestens = enden.length ? Math.max(...enden) : null
+  const fruehestens = anfaenge.length ? Math.min(...anfaenge) : null
+  const laengste = spannen.length ? Math.max(...spannen.map(s => s.bis - s.von)) : null
+  const warnungen = []
+
+  if (kind) {
+    if (arbeitszeit === 'Abends')
+      warnungen.push('13- und 14-Jährige dürfen nicht nach 18 Uhr arbeiten – „Abends“ passt nicht zu diesem Mindestalter.')
+    else if (spaetestens !== null && spaetestens > 18)
+      warnungen.push(`In der Verfügbarkeit steht ${uhr(spaetestens)}. 13- und 14-Jährige dürfen nur bis 18 Uhr arbeiten.`)
+
+    if (fruehestens !== null && fruehestens < 8)
+      warnungen.push(`In der Verfügbarkeit steht ${uhr(fruehestens)}. 13- und 14-Jährige dürfen erst ab 8 Uhr und nicht vor der Schule arbeiten.`)
+
+    if (arbeitszeit === 'Wochenende' || nenntWochenende(verfuegbarkeit))
+      warnungen.push('13- und 14-Jährige dürfen nicht am Wochenende arbeiten.')
+
+    if (laengste !== null && laengste > 2)
+      warnungen.push('Bei 13- und 14-Jährigen sind höchstens 2 Stunden am Tag erlaubt – die angegebene Zeit ist länger.')
+    else if (arbeitszeit === 'Ferienjob')
+      warnungen.push('Auch in den Ferien dürfen 13- und 14-Jährige höchstens 2 Stunden am Tag arbeiten.')
+
+    if (NICHT_FUER_KINDER.includes(kategorie))
+      warnungen.push(`„${kategorie}“ gehört nicht zu den leichten Tätigkeiten, die für 13- und 14-Jährige erlaubt sind (z. B. Zeitungen austragen, Nachhilfe, Babysitten, Garten, Tiere).`)
+  } else {
+    if (spaetestens !== null && spaetestens > 20) {
+      const gastro = kategorie === 'Gastronomie' && alter >= 16 && spaetestens <= 22
+      if (!gastro)
+        warnungen.push(`In der Verfügbarkeit steht ${uhr(spaetestens)}. Unter 18 ist nur bis 20 Uhr erlaubt${kategorie === 'Gastronomie' ? ' (in der Gastronomie ab 16 Jahren bis 22 Uhr)' : ''}.`)
+    }
+    if (fruehestens !== null && fruehestens < 6)
+      warnungen.push(`In der Verfügbarkeit steht ${uhr(fruehestens)}. Unter 18 ist Arbeit erst ab 6 Uhr erlaubt.`)
+    if (laengste !== null && laengste > 8)
+      warnungen.push('Unter 18 sind höchstens 8 Stunden am Tag erlaubt – die angegebene Zeit ist länger.')
+  }
+  return warnungen
+}

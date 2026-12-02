@@ -2,7 +2,8 @@ import { supabase } from './supabase.js'
 import { ICONS } from './icons.js'
 import { hole, zeigeLadefehler } from './zustand.js'
 import { meldeMitAnmeldung, meldeButtonHtml } from './melden.js'
-import { alterText, istAlt, lohnText, beschreibungHtml } from './job-karte.js'
+import { alterText, istAlt, lohnText, beschreibungHtml, jobKarteHtml } from './job-karte.js'
+import { waehleAehnliche, ladeKandidaten } from './aehnliche-jobs.js'
 import { ablauf } from './job-ablauf.js'
 
 // Wie lange die Seite gegenueber Google fuer eine Anzeige geradesteht.
@@ -196,6 +197,9 @@ async function ladeJob() {
   if (!job) {
     nichtIndexieren('Anzeige nicht mehr verfügbar')
     el.innerHTML = '<h1>Job nicht verfügbar</h1><p>Diese Anzeige gibt es nicht mehr oder sie wurde pausiert.</p><p><a href="jobs.html" style="color:var(--match-green-dark);text-decoration:underline;">Alle aktuellen Jobs ansehen →</a></p>'
+    // Wer ueber einen alten WhatsApp-Link kommt, soll nicht nur eine
+    // Absage lesen, sondern gleich sehen, was gerade frei ist.
+    zeigeAehnliche(null)
     return
   }
 
@@ -357,6 +361,38 @@ async function ladeJob() {
 
   // Zum Schluss, damit die Seite ohne Sitzung nichts davon merkt.
   passeCtaAnSitzungAn(job.id)
+  zeigeAehnliche(job)
+}
+
+// AEHNLICHE JOBS (2.12.2026, js/aehnliche-jobs.js)
+// Unter der Anzeige drei passende Jobs - gleicher Ort, gleiche Kategorie.
+// Ist die Anzeige weg (job = null), stattdessen die neuesten freien Jobs.
+// Laedt NACH der Anzeige und still: Klappt es nicht, fehlt nur der Zusatz.
+async function zeigeAehnliche(job) {
+  const ziel = document.getElementById('aehnliche-jobs')
+  if (!ziel) return
+  const kandidaten = await ladeKandidaten()
+  const jobs = job
+    ? waehleAehnliche(job, kandidaten)
+    : kandidaten.slice(0, 3)
+  if (!jobs.length) return
+  ziel.hidden = false
+  ziel.innerHTML = `
+    <section class="aehnliche" aria-labelledby="aehnliche-titel">
+      <h2 id="aehnliche-titel">${job ? 'Ähnliche Jobs' : 'Diese Jobs sind gerade frei'}</h2>
+      <div class="jobs-grid aehnliche-grid">${jobs.map(j => jobKarteHtml(j, { klickbar: true })).join('')}</div>
+    </section>`
+  // Die ganze Karte fuehrt zur Anzeige - wie in der Jobboerse, nur als
+  // Seitenwechsel, denn hier gibt es kein Fenster in der Seite.
+  ziel.querySelectorAll('[data-detail]').forEach(karte => {
+    const hin = () => { location.href = `job.html?id=${encodeURIComponent(karte.dataset.detail)}` }
+    karte.addEventListener('click', e => { if (!e.target.closest('a')) hin() })
+    karte.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return
+      e.preventDefault()
+      hin()
+    })
+  })
 }
 
 // WER SCHON ANGEMELDET IST, SOLL SICH NICHT NOCHMAL REGISTRIEREN
