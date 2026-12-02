@@ -1,6 +1,8 @@
 // Edge Function "mail-digest"
-// Läuft einmal täglich (per Zeitplan) und schickt jeder Firma mit
-// Einstellung "taeglich" EINE Sammel-Mail über die Bewerbungen der letzten 24 Stunden.
+// Läuft einmal täglich (per Zeitplan) und schickt jeder Firma höchstens EINE Mail:
+//   - neue Bewerbungen der letzten 24 Stunden (nur Firmen mit Einstellung "taeglich"),
+//   - und seit 2.12.2026: Bewerbungen, die seit mehr als 5 Tagen unbeantwortet
+//     sind (Firmen mit "taeglich" UND "sofort" - nicht bei "aus").
 // So wird niemand mit Einzel-Mails zugespamt.
 //
 // Zeitplan einrichten: Supabase -> Edge Functions -> mail-digest -> Schedule
@@ -13,6 +15,14 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const RESEND_KEY = Deno.env.get('RESEND_API_KEY')!
 const ABSENDER = Deno.env.get('MAIL_ABSENDER') ?? 'SchülerMatch <onboarding@resend.dev>'
 const SITE_URL = Deno.env.get('SITE_URL') ?? 'https://schuelermatch.de'
+
+// Erinnerung an unbeantwortete Bewerbungen (2.12.2026, supabase/bewerbung-erinnerung.sql).
+// Nichts frustriert Schueler mehr, als nie eine Antwort zu bekommen.
+// Jede Bewerbung wird hoechstens EINMAL erinnert (`erinnert_am`).
+// ERINNERUNG_AB: Bewerbungen von vor dem Start bleiben aussen vor - sonst
+// bekaeme jede Firma am ersten Tag eine Mail ueber laengst Vergessenes.
+const ERINNERN_NACH_TAGEN = 5
+const ERINNERUNG_AB = '2026-12-02T00:00:00Z'
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL')!,
@@ -82,21 +92,50 @@ async function sendeMail(an: string, betreff: string, inhalt: string, abmeldeLin
   return res.ok
 }
 
+type Eintrag = {
+  name: string
+  email: string
+  neu: Map<string, number>        // Titel -> Anzahl, letzte 24 h
+  wartend: Map<string, number>    // Titel -> Anzahl, seit > 5 Tagen offen
+  wartendIds: string[]
+}
+
+const liste = (m: Map<string, number>) => [...m.entries()]
+  .map(([titel, n]) => `<li><b>${n}</b> für „${esc(titel)}"</li>`).join('')
+const summe = (m: Map<string, number>) => [...m.values()].reduce((a, n) => a + n, 0)
+
 Deno.serve(async () => {
   const seit = new Date(Date.now() - 24 * 3600 * 1000).toISOString()
+  const vorFuenfTagen = new Date(Date.now() - ERINNERN_NACH_TAGEN * 24 * 3600 * 1000).toISOString()
+  const auswahl = 'id, erstellt_am, job:job_id(titel, firma:firma_id(id, name, email, benachrichtigung))'
 
   // Alle Bewerbungen der letzten 24h + zugehörige Firma
   const { data: bewerbungen, error } = await supabase
-    .from('bewerbungen')
-    .select('id, erstellt_am, job:job_id(titel, firma:firma_id(id, name, email, benachrichtigung))')
-    .gte('erstellt_am', seit)
+    .from('bewerbungen').select(auswahl).gte('erstellt_am', seit)
   if (error) {
     console.error(error)
     return new Response('lookup failed', { status: 500 })
   }
 
-  // Nach Firma gruppieren – nur Firmen mit Einstellung "taeglich"
-  const proFirma = new Map<string, { name: string; email: string; jobs: Map<string, number> }>()
+  // Unbeantwortet seit mehr als 5 Tagen, noch nie erinnert. Fehlt die Spalte
+  // `erinnert_am` (SQL nicht eingespielt), laeuft die Sammelmail trotzdem.
+  const { data: wartend, error: wartendFehler } = await supabase
+    .from('bewerbungen').select(auswahl)
+    .eq('status', 'ausstehend')
+    .is('erinnert_am', null)
+    .lt('erstellt_am', vorFuenfTagen)
+    .gte('erstellt_am', ERINNERUNG_AB)
+    .not('job_id', 'is', null)
+  if (wartendFehler) console.error('Erinnerung:', wartendFehler)
+
+  const proFirma = new Map<string, Eintrag>()
+  const eintrag = (firma: { id: string; name: string; email: string }) => {
+    if (!proFirma.has(firma.id)) {
+      proFirma.set(firma.id, { name: firma.name, email: firma.email, neu: new Map(), wartend: new Map(), wartendIds: [] })
+    }
+    return proFirma.get(firma.id)!
+  }
+
   for (const b of bewerbungen ?? []) {
     const firma = b.job?.firma
     // `benachrichtigung` darf NULL sein. Der Vorgabewert der Spalte ist
@@ -110,35 +149,66 @@ Deno.serve(async () => {
     if (!firma || !firma.email) continue
     const wie = firma.benachrichtigung ?? 'taeglich'
     if (wie !== 'taeglich') continue
-    if (!proFirma.has(firma.id)) proFirma.set(firma.id, { name: firma.name, email: firma.email, jobs: new Map() })
-    const eintrag = proFirma.get(firma.id)!
+    const e = eintrag(firma)
     const titel = b.job?.titel ?? 'Job'
-    eintrag.jobs.set(titel, (eintrag.jobs.get(titel) ?? 0) + 1)
+    e.neu.set(titel, (e.neu.get(titel) ?? 0) + 1)
+  }
+
+  for (const b of wartend ?? []) {
+    const firma = b.job?.firma
+    if (!firma || !firma.email) continue
+    // "aus" heisst: gar keine Mails. "sofort" bekommt die Erinnerung trotzdem -
+    // die Sofort-Mail kam ja schon vor Tagen.
+    if ((firma.benachrichtigung ?? 'taeglich') === 'aus') continue
+    const e = eintrag(firma)
+    const titel = b.job?.titel ?? 'Job'
+    e.wartend.set(titel, (e.wartend.get(titel) ?? 0) + 1)
+    e.wartendIds.push(b.id)
   }
 
   const links = await abmeldeLinks([...proFirma.keys()])
-
-  let gesendet = 0
-  for (const [firmaId, firma] of proFirma) {
-    const gesamt = [...firma.jobs.values()].reduce((a, n) => a + n, 0)
-    const liste = [...firma.jobs.entries()]
-      .map(([titel, n]) => `<li><b>${n}</b> für „${esc(titel)}"</li>`)
-      .join('')
-    const ok = await sendeMail(
-      firma.email,
-      `${gesamt} neue Bewerbung${gesamt === 1 ? '' : 'en'} bei SchülerMatch`,
-      `<h2 style="font-family:sans-serif">Neue Bewerbungen bei dir</h2>
-       <p>Hallo ${esc(firma.name || '')}, in den letzten 24 Stunden sind <b>${gesamt}</b> neue Bewerbung${gesamt === 1 ? '' : 'en'} eingegangen:</p>
-       <ul>${liste}</ul>
-       <p><a href="${SITE_URL}/dashboard-firma.html?ansicht=bewerbungen"
+  const knopf = (text: string) => `<p><a href="${SITE_URL}/dashboard-firma.html?ansicht=bewerbungen"
          style="display:inline-block;background:#2b2f8f;color:#fff;padding:11px 20px;border-radius:10px;text-decoration:none">
-         Bewerbungen ansehen</a></p>`,
+         ${text}</a></p>`
+
+  let gesendet = 0, erinnert = 0
+  for (const [firmaId, firma] of proFirma) {
+    const neu = summe(firma.neu)
+    const warten = summe(firma.wartend)
+    const teile: string[] = []
+    if (neu) {
+      teile.push(`<h2 style="font-family:sans-serif">Neue Bewerbungen bei dir</h2>
+       <p>Hallo ${esc(firma.name || '')}, in den letzten 24 Stunden sind <b>${neu}</b> neue Bewerbung${neu === 1 ? '' : 'en'} eingegangen:</p>
+       <ul>${liste(firma.neu)}</ul>`)
+    }
+    if (warten) {
+      teile.push(`<h2 style="font-family:sans-serif">${warten === 1 ? 'Ein Schüler wartet' : `${warten} Schüler warten`} auf deine Antwort</h2>
+       <p>${neu ? '' : `Hallo ${esc(firma.name || '')}, `}${warten === 1 ? 'diese Bewerbung ist' : 'diese Bewerbungen sind'} seit mehr als ${ERINNERN_NACH_TAGEN} Tagen offen:</p>
+       <ul>${liste(firma.wartend)}</ul>
+       <p>Eine kurze Absage ist besser als keine Antwort – sie dauert zehn Sekunden, und du kannst einen Grund mitschicken, der dem Schüler bei der nächsten Bewerbung hilft.</p>`)
+    }
+    if (!teile.length) continue
+    const betreff = neu
+      ? `${neu} neue Bewerbung${neu === 1 ? '' : 'en'} bei SchülerMatch`
+      : `${warten === 1 ? 'Ein Schüler wartet' : `${warten} Schüler warten`} auf deine Antwort`
+    const ok = await sendeMail(
+      firma.email, betreff,
+      teile.join('') + knopf(warten && !neu ? 'Bewerbungen beantworten' : 'Bewerbungen ansehen'),
       links.get(firmaId) ?? null,
     )
-    if (ok) gesendet++
+    if (!ok) continue
+    gesendet++
+    if (firma.wartendIds.length) {
+      // Erst NACH dem Versand merken - sonst ginge eine Erinnerung verloren,
+      // wenn Resend gerade klemmt.
+      const { error: merken } = await supabase.from('bewerbungen')
+        .update({ erinnert_am: new Date().toISOString() }).in('id', firma.wartendIds)
+      if (merken) console.error('erinnert_am:', merken)
+      else erinnert += firma.wartendIds.length
+    }
   }
 
-  return new Response(JSON.stringify({ firmen: proFirma.size, gesendet }), {
+  return new Response(JSON.stringify({ firmen: proFirma.size, gesendet, erinnert }), {
     status: 200,
     headers: { 'Content-Type': 'application/json' },
   })

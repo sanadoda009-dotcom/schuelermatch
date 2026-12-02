@@ -158,6 +158,19 @@ function nichtIndexieren(titel) {
   document.title = `${titel} – SchülerMatch`
 }
 
+// Die eine richtige Adresse dieser Seite fuer Google (2.12.2026). Ohne sie
+// zaehlt Google job.html?id=X und job.html?id=X&fbclid=... als zwei Seiten
+// und teilt die Bewertung auf.
+function setzeCanonical(url) {
+  let link = document.querySelector('link[rel="canonical"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'canonical'
+    document.head.appendChild(link)
+  }
+  link.href = url
+}
+
 async function ladeJob() {
   const el = document.getElementById('job-detail')
   const id = new URLSearchParams(location.search).get('id')
@@ -254,6 +267,7 @@ async function ladeJob() {
     document.head.appendChild(ldScript)
   }
   document.title = `${job.titel} – SchülerMatch`
+  setzeCanonical(`https://schuelermatch.de/job.html?id=${encodeURIComponent(job.id)}`)
   // Teilen-Vorschau auf diesen Job umschreiben (siehe Kommentar in job.html).
   const setzeMeta = (eigenschaft, wert) => {
     const el = document.querySelector(`meta[property="${eigenschaft}"]`)

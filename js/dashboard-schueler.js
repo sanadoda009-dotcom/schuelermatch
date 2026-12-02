@@ -439,6 +439,7 @@ const MB_ICON = {
   absage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/></svg>',
   kalender: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
   pfeil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+  ende: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>',
 }
 
 const MB_STAND = {
@@ -446,11 +447,12 @@ const MB_STAND = {
   angesehen: { label: 'Angesehen', icon: MB_ICON.angesehen },
   zusage:    { label: 'Zusage',    icon: MB_ICON.zusage },
   absage:    { label: 'Absage',    icon: MB_ICON.absage },
+  beendet:   { label: 'Beendet',   icon: MB_ICON.ende },
 }
 
 const MB_FILTER = [
   { key: 'alle',    label: 'Alle',    passt: () => true },
-  { key: 'offen',   label: 'Offen',   passt: b => !istEntschieden(b) },
+  { key: 'offen',   label: 'Offen',   passt: b => istOffen(b) },
   { key: 'zusagen', label: 'Zusagen', passt: b => b.status === 'angenommen' },
   { key: 'absagen', label: 'Absagen', passt: b => b.status === 'abgelehnt' },
 ]
@@ -464,10 +466,30 @@ function istEntschieden(b) {
   return b.status === 'angenommen' || b.status === 'abgelehnt'
 }
 
+// Gibt es die Anzeige noch? (2.12.2026)
+//   'geloescht' - job_id ist leer: Die Firma hat die Anzeige geloescht
+//                 (bewerbung-bleibt.sql setzt sie dann auf NULL). Die Firma
+//                 sieht die Bewerbung nicht mehr - es kommt keine Antwort.
+//   'weg'       - job_id steht noch, aber die Anzeige ist nicht mehr zu
+//                 lesen: pausiert oder nach 60 Tagen abgelaufen
+//                 (anzeigen-ablauf.sql). Die Firma KANN noch antworten.
+//   'da'        - alles normal.
+// Vorher stand bei beidem ewig "Antwort steht aus".
+function anzeigeZustand(b) {
+  if (!b.job_id) return 'geloescht'
+  if (!b.job || b.job.aktiv === false) return 'weg'
+  return 'da'
+}
+
+function istOffen(b) {
+  return !istEntschieden(b) && anzeigeZustand(b) === 'da'
+}
+
 // Der eine Zustand, den das Abzeichen zeigt - nur aus echten Spalten.
 function bewerbungsStand(b) {
   if (b.status === 'angenommen') return 'zusage'
   if (b.status === 'abgelehnt') return 'absage'
+  if (anzeigeZustand(b) !== 'da') return 'beendet'
   return b.angesehen_am ? 'angesehen' : 'gesendet'
 }
 
@@ -532,7 +554,7 @@ async function renderMeineBewerbungen() {
 function zeichneMeineBewerbungen() {
   const container = document.getElementById('bewerbungen-container')
   const liste = meineBewerbungen
-  const offen = liste.filter(b => !istEntschieden(b))
+  const offen = liste.filter(istOffen)
   const angesehenOffen = offen.filter(b => b.angesehen_am).length
   const zusagen = liste.filter(b => b.status === 'angenommen').length
   const quote = Math.round(zusagen / liste.length * 100)
@@ -612,8 +634,9 @@ function bewerbungKarte(b, index = 0) {
   // Der Titel der Anzeige, auch wenn es die Anzeige nicht mehr gibt:
   // Seit bewerbung-bleibt.sql steht er als Kopie in `job_titel`.
   const titel = job.titel || b.job_titel || ''
-  const geloescht = !job.titel && Boolean(titel)
-  const inaktiv = job.aktiv === false
+  const zustand = anzeigeZustand(b)
+  const geloescht = zustand === 'geloescht'
+  const nichtOnline = zustand === 'weg'
   const zurAnzeige = job.id && job.aktiv !== false ? `job.html?id=${encodeURIComponent(job.id)}` : ''
   const firmenName = job.firma_name || firma?.name || ''
   const logo = sichereMediaUrl(firma?.foto_url)
@@ -636,7 +659,9 @@ function bewerbungKarte(b, index = 0) {
     : status === 'abgelehnt'
       ? `<div class="bew-schritt done neutral"><span class="punkt">•</span>Diesmal nicht geklappt${
           b.entschieden_am ? `<em>${kurzesDatum(b.entschieden_am)}</em>` : ''}</div>`
-      : '<div class="bew-schritt"><span class="punkt">○</span>Antwort steht aus</div>'
+      : stand === 'beendet'
+        ? '<div class="bew-schritt done neutral"><span class="punkt">–</span>Anzeige beendet</div>'
+        : '<div class="bew-schritt"><span class="punkt">○</span>Antwort steht aus</div>'
 
   const absage = status === 'abgelehnt' ? absageTextFuerSchueler(b.absage_grund) : null
   const anschreiben = (b.motivationsschreiben || '').trim()
@@ -660,7 +685,7 @@ function bewerbungKarte(b, index = 0) {
           <p class="mb-firma">${firmenName ? 'bei ' + escapeHtml(firmenName) : ''}${
             firma?.gewerbe_geprueft ? ' <span class="firma-marke">✓ Gewerbe nachgewiesen</span>' : ''}${
             geloescht ? '<span class="bew-geloescht">Anzeige wurde entfernt</span>' : ''}${
-            inaktiv ? '<span class="bew-geloescht">Anzeige pausiert</span>' : ''}</p>
+            nichtOnline ? '<span class="bew-geloescht">Anzeige nicht mehr online</span>' : ''}</p>
         </div>
         <span class="mb-status mb-status--${stand}">${MB_STAND[stand].icon}${MB_STAND[stand].label}</span>
       </div>
@@ -683,6 +708,13 @@ function bewerbungKarte(b, index = 0) {
           <p>Sag deinen Eltern Bescheid, bevor du zusagst oder zu einem Treffen gehst.
           Kommt dir etwas komisch vor – etwa eine Bitte um Geld oder ein Treffen allein –,
           <a href="eltern.html">lies hier nach</a> oder melde die Anzeige.</p>
+        </div>` : ''}
+      ${stand === 'beendet' ? `
+        <div class="bew-beendet">
+          <p>${geloescht
+            ? '<b>Die Firma hat diese Anzeige gelöscht.</b> Auf diese Bewerbung kommt keine Antwort mehr – das liegt nicht an dir.'
+            : '<b>Die Anzeige ist nicht mehr online</b> – meistens ist die Stelle dann vergeben. Antwortet die Firma doch noch, siehst du es hier und bekommst eine E-Mail.'}</p>
+          <a class="btn btn-outline bew-beendet-weiter" href="dashboard-schueler.html?ansicht=jobs">Andere Jobs ansehen</a>
         </div>` : ''}
       ${absage ? `
         <div class="bew-absage">

@@ -75,6 +75,19 @@ function seitText(wert) {
   return d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' })
 }
 
+// Die eine richtige Adresse dieser Seite fuer Google (2.12.2026). Ohne sie
+// zaehlt Google job.html?id=X und job.html?id=X&fbclid=... als zwei Seiten
+// und teilt die Bewertung auf.
+function setzeCanonical(url) {
+  let link = document.querySelector('link[rel="canonical"]')
+  if (!link) {
+    link = document.createElement('link')
+    link.rel = 'canonical'
+    document.head.appendChild(link)
+  }
+  link.href = url
+}
+
 async function laden() {
   const id = new URLSearchParams(location.search).get('id')
   if (!id) { zeigeNichtGefunden(); return }
@@ -124,6 +137,7 @@ function render({ id, name, profil, jobs, bewertungen }) {
   const seit = seitText(profil?.erstellt_am)
 
   document.title = `${name || 'Arbeitgeber'} – SchülerMatch`
+  setzeCanonical(`https://schuelermatch.de/firma.html?id=${encodeURIComponent(id)}`)
 
   el().innerHTML = `
     <a href="jobs.html" class="mono" style="color:var(--ink-soft); font-size:0.82rem;">← Alle Jobs</a>
