@@ -17,6 +17,7 @@ import { initGewerbe } from './gewerbe-nachweis.js'
 import { ABSAGE_GRUENDE } from './absage.js'
 import { initKontoLoeschen } from './konto-loeschen.js'
 import { verkleinereBild } from './bild-verkleinern.js'
+import { ablauf, ablaufDatumText, LAUFZEIT_TAGE } from './job-ablauf.js'
 
 let profile
 let editingJobId = null
@@ -487,7 +488,9 @@ async function speichereJob(e) {
   let error
 
   if (editingJobId) {
-    ;({ error } = await supabase.from('jobs').update(daten).eq('id', editingJobId))
+    // Wer eine Anzeige bearbeitet, sagt damit auch "noch aktuell" - die
+    // 60 Tage beginnen neu (supabase/anzeigen-ablauf.sql setzt "jetzt").
+    ;({ error } = await supabase.from('jobs').update({ ...daten, bestaetigt_am: new Date().toISOString() }).eq('id', editingJobId))
   } else {
     ;({ error } = await supabase.from('jobs').insert({ ...daten, firma_id: profile.id }))
   }
@@ -823,7 +826,31 @@ const ANZ_ICON = {
 
 function anzeigeStand(job) {
   if (profile.firma_status !== 'freigegeben') return { art: 'pruefung', text: 'In Prüfung' }
-  return job.aktiv ? { art: 'online', text: 'Online' } : { art: 'pausiert', text: 'Pausiert' }
+  if (!job.aktiv) return { art: 'pausiert', text: 'Pausiert' }
+  // Seit 2.12.2026: nach 60 Tagen ohne Bestaetigung fuer Schueler unsichtbar.
+  if (ablauf(job).abgelaufen) return { art: 'abgelaufen', text: 'Abgelaufen' }
+  return { art: 'online', text: 'Online' }
+}
+
+// Hinweis kurz vor und nach dem Ablauf - mit dem Knopf, der es behebt.
+function ablaufHinweis(job, stand) {
+  if (stand.art !== 'online' && stand.art !== 'abgelaufen') return ''
+  const a = ablauf(job)
+  if (!a.abgelaufen && !a.bald) return ''
+  const knopf = `<button type="button" class="btn btn-green anz-verlaengern" data-verlaengern="${job.id}">Noch aktuell – ${LAUFZEIT_TAGE} Tage verlängern</button>`
+  if (a.abgelaufen) {
+    return `
+      <div class="anz-ablauf anz-ablauf--weg">
+        <p><b>Für Schüler nicht mehr sichtbar.</b> Anzeigen laufen nach ${LAUFZEIT_TAGE} Tagen ab, damit sich niemand auf einen längst vergebenen Job bewirbt. Ist die Stelle noch frei?</p>
+        ${knopf}
+      </div>`
+  }
+  const wann = a.restTage <= 1 ? 'morgen' : `in ${a.restTage} Tagen`
+  return `
+      <div class="anz-ablauf anz-ablauf--bald">
+        <p><b>Läuft ${wann} ab</b> (am ${ablaufDatumText(a.endet)}). Ist die Stelle noch frei? Dann verlängere sie mit einem Klick.</p>
+        ${knopf}
+      </div>`
 }
 
 
@@ -871,6 +898,7 @@ function anzeigeKarte(job, bewerbungen, index) {
         „im Umkreis von X km" sucht — und das ist die übliche Suche. Öffne
         „Bearbeiten", prüfe die Schreibweise des Orts und speichere erneut.
       </p>` : ''}
+      ${ablaufHinweis(job, stand)}
 
       <div class="anz-fuss">
         <p class="job-bew-hinweis anz-bew">
@@ -1005,6 +1033,20 @@ async function ladeEigeneJobs() {
         btn.disabled = false
         return
       }
+      await ladeEigeneJobs()
+    })
+  })
+  list.querySelectorAll('[data-verlaengern]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      btn.disabled = true
+      const { error } = await supabase.from('jobs')
+        .update({ bestaetigt_am: new Date().toISOString() }).eq('id', btn.dataset.verlaengern)
+      if (error) {
+        toast(verstaendlich(error), 'fehler')
+        btn.disabled = false
+        return
+      }
+      toast(`Verlängert – die Anzeige ist wieder ${LAUFZEIT_TAGE} Tage online.`)
       await ladeEigeneJobs()
     })
   })
@@ -1156,7 +1198,7 @@ function statusLabel(status) {
 // sind, damit keine Zahl ohne ihren Bezug dasteht.
 function renderStats(jobs = [], bewerbungen = []) {
   const inPruefung = profile?.firma_status !== 'freigegeben'
-  const online = inPruefung ? 0 : jobs.filter(j => j.aktiv).length
+  const online = inPruefung ? 0 : jobs.filter(j => j.aktiv && !ablauf(j).abgelaufen).length
   const offen = bewerbungen.filter(b => (b.status || 'ausstehend') === 'ausstehend').length
   const aufrufe = jobs.reduce((summe, j) => summe + (Number(j.aufrufe) || 0), 0)
   const kachel = (art, icon, zahl, name, zusatz) => `

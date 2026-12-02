@@ -3682,7 +3682,7 @@ main[tabindex="-1"]:focus { outline: none; }
 @media (prefers-reduced-motion: no-preference) {
   .job-card.anz-karte { animation: mb-einblenden .3s ease both; animation-delay: calc(var(--i, 0) * 45ms); }
 }
-.anz-karte--pausiert, .anz-karte--pruefung { background: #fcfbf8; }
+.anz-karte--pausiert, .anz-karte--pruefung, .anz-karte--abgelaufen { background: #fcfbf8; }
 
 .anz-haupt { min-width: 0; }
 .anz-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-bottom: 10px; }
@@ -3696,6 +3696,7 @@ main[tabindex="-1"]:focus { outline: none; }
 .anz-status--online .anz-punkt { box-shadow: 0 0 0 3px rgba(0,200,150,0.22); }
 .anz-status--pausiert { color: var(--ink-soft); background: var(--paper); border-color: var(--line); }
 .anz-status--pruefung { color: #7a5000; background: rgba(240,180,41,0.16); border-color: rgba(240,180,41,0.38); }
+.anz-status--abgelaufen { color: var(--coral); background: rgba(165,68,44,0.07); border-color: rgba(165,68,44,0.28); }
 .anz-kategorie {
   font-size: 0.74rem; font-weight: 600; color: var(--indigo);
   background: rgba(43,47,143,0.06); border: 1px solid rgba(43,47,143,0.14);
@@ -4279,3 +4280,30 @@ a.anz-aktion { text-decoration: none; }
 }
 .muster-nachricht p { margin: 0 0 10px; }
 .muster-nachricht p:last-child { margin-bottom: 0; }
+
+/* Anzeigen laufen ab (2.12.2026) - js/job-ablauf.js */
+.anz-ablauf {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px;
+  margin: 4px 0 14px; padding: 12px 14px; border-radius: 12px; font-size: 0.9rem; line-height: 1.5;
+}
+.anz-ablauf p { margin: 0; flex: 1 1 320px; }
+.anz-ablauf--bald { background: #fff6e0; border: 1px solid #f0d9a0; color: #6b4e00; }
+.anz-ablauf--weg { background: rgba(165,68,44,0.06); border: 1px solid rgba(165,68,44,0.25); color: #7a2f1c; }
+.anz-verlaengern { min-height: 40px; padding: 8px 16px; font-size: 0.88rem; }
+@media (max-width: 640px) { .anz-verlaengern { width: 100%; justify-content: center; } }
+
+/* SchülerMatch als App (2.12.2026) - app.html */
+.app-kasten { display: flex; align-items: flex-start; gap: 22px; }
+.app-symbol { flex: none; width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 6px 18px rgba(22,26,31,0.12); }
+.app-kasten .btn { margin-top: 6px; }
+.app-schritte { counter-reset: app; list-style: none; padding: 0; }
+.app-schritte li { counter-increment: app; position: relative; padding-left: 44px; margin-bottom: 14px; line-height: 1.6; }
+.app-schritte li::before {
+  content: counter(app); position: absolute; left: 0; top: 0; display: grid; place-items: center;
+  width: 30px; height: 30px; border-radius: 50%; background: var(--match-green-dark); color: #fff;
+  font-family: 'Bricolage Grotesque', sans-serif; font-weight: 700; font-size: 0.95rem;
+}
+@media (max-width: 560px) {
+  .app-kasten { flex-direction: column; gap: 14px; }
+  .app-symbol { width: 72px; height: 72px; border-radius: 17px; }
+}

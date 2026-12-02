@@ -19,6 +19,9 @@ module.exports = defineConfig({
     timezoneId: 'Europe/Berlin',
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    // Der Service Worker (sw.js) stuende sonst zwischen Seite und
+    // page.route() - in den Tests aus, nur tests/pwa.spec.js schaltet ihn an.
+    serviceWorkers: 'block',
   },
 
   webServer: {

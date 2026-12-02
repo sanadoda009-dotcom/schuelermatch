@@ -3,6 +3,7 @@ import { ICONS } from './icons.js'
 import { hole, zeigeLadefehler } from './zustand.js'
 import { meldeMitAnmeldung, meldeButtonHtml } from './melden.js'
 import { alterText, istAlt, lohnText, beschreibungHtml } from './job-karte.js'
+import { ablauf } from './job-ablauf.js'
 
 // Wie lange die Seite gegenueber Google fuer eine Anzeige geradesteht.
 // Die Frist laeuft ab HEUTE, nicht ab dem Einstelldatum - warum, steht
@@ -234,7 +235,12 @@ async function ladeJob() {
       // Die 30 Tage sind das Sicherheitsnetz fuer den umgekehrten Fall:
       // eine Seite, die Google nicht mehr besucht, faellt von selbst
       // heraus.
-      validThrough: new Date(Date.now() + GUELTIG_TAGE * 864e5)
+      //
+      // Seit 2.12.2026 GIBT es ein echtes Ende: Nach 60 Tagen ohne
+      // "noch aktuell" verschwindet die Anzeige (supabase/anzeigen-ablauf.sql).
+      // Dann erfaehrt Google genau diesen Tag. Verlaengert die Firma,
+      // liest Google beim naechsten Besuch das neue Datum.
+      validThrough: (ablauf(job).endet || new Date(Date.now() + GUELTIG_TAGE * 864e5))
         .toISOString().slice(0, 10),
       employmentType: 'PART_TIME',
       hiringOrganization: { '@type': 'Organization', name: job.firma_name || 'Arbeitgeber auf SchülerMatch' },

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keine Verbindung – SchülerMatch</title>
+<meta name="description" content="Gerade keine Internetverbindung.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/css/fonts.css">
+<link rel="stylesheet" href="/css/style.css">
+<link rel="icon" type="image/png" href="/assets/favicon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#faf8f4">
+<link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="SchülerMatch">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<script defer src="/js/pwa.js"></script>
+<!--
+  Diese Seite liefert der Service Worker (sw.js), wenn eine Seite ohne
+  Internet nicht geladen werden kann. Bewusst OHNE gate.js und ohne
+  Skripte, die etwas nachladen: Ohne Netz kaeme davon nichts an.
+  Alle Adressen mit / am Anfang, weil sie unter JEDER Adresse erscheinen kann.
+-->
+</head>
+<body>
+
+<nav>
+  <a href="/index.html" class="logo"><img src="/assets/logo.png" alt="SchülerMatch" class="logo-img" width="480" height="91"></a>
+</nav>
+
+<main class="legal-page wrap offline-seite">
+  <h1>Gerade keine Verbindung</h1>
+  <p class="legal-sub">Dein Gerät ist offline</p>
+
+  <section class="legal-highlight">
+    <h2>Was du tun kannst</h2>
+    <p>Prüf dein WLAN oder deine mobilen Daten und versuch es dann noch einmal. Deine Bewerbungen und dein Profil sind sicher gespeichert – es geht nichts verloren.</p>
+    <div class="fehler-knoepfe" style="justify-content:flex-start;">
+      <a class="btn btn-green" href="">Nochmal versuchen</a>
+    </div>
+  </section>
+</main>
+
+<!-- Dieselbe Fusszeile auf JEDER Seite, angemeldet wie abgemeldet (28.11.2026).
+     tests/fusszeile.spec.js haelt fest, dass sie ueberall gleich ist. -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="logo"><img src="assets/logo-light.png" alt="SchülerMatch" class="footer-logo-img" width="480" height="91"></div>
+      <p style="margin-top:10px; font-size:0.85rem; max-width:280px; opacity:0.7;">Die Matching-Plattform nur für Schüler. Sicher, lokal, kostenlos.</p>
+    </div>
+    <div class="footer-links">
+      <a href="ratgeber.html">Ratgeber</a>
+      <a href="ferienjob.html">Ferienjob</a>
+      <a href="fairer-lohn.html">Fairer Lohn</a>
+      <a href="minijob-rechner.html">Minijob-Rechner</a>
+      <a href="weihnachtsgeld.html">Weihnachtsgeld</a>
+      <a href="taschengeld.html">Taschengeld</a>
+      <a href="gesundheitszeugnis.html">Gesundheitszeugnis</a>
+      <a href="arbeitsvertrag.html">Arbeitsvertrag</a>
+      <a href="bewerbungsfoto.html">Bewerbungsfoto</a>
+      <a href="fuer-firmen.html">Für Arbeitgeber</a>
+      <a href="eltern.html">Für Eltern</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="job-finder.html">Job-Finder</a>
+      <a href="jobideen.html">Jobideen</a>
+      <a href="jugendarbeitsschutz.html">Jugendarbeitsschutz</a>
+      <a href="app.html">Als App</a>
+      <a href="mailto:sanadoda009@gmail.com">Kontakt</a>
+    </div>
+  </div>
+  <div class="footer-bottom wrap">© 2026 SchülerMatch</div>
+</footer>
+
+</body>
+</html>
