@@ -10,7 +10,7 @@ import { toast } from './toast.js'
 import { initGlocke } from './notifications.js'
 import { geocode, distanzKm, uebernehmeKoordinaten } from './geo.js'
 import { passtZurSuche } from './suche.js'
-import { MIN_ALTER } from './jugendschutz.js'
+import { MIN_ALTER, pruefeGeburtsdatum, alterAusGeburtsdatum, geburtsdatumGrenzen } from './jugendschutz.js'
 import { jobKarteHtml, lohnText, beschreibungHtml } from './job-karte.js'
 import { absageTextFuerSchueler, kurzesDatum } from './absage.js'
 import { oeffneMeldeDialog, meldeButtonHtml } from './melden.js'
@@ -47,13 +47,7 @@ async function init() {
 
   // Profil
   document.getElementById('profile-name').value = profile.name || ''
-  document.getElementById('profile-alter').value = profile.alter_jahre || 15
-  // Nach der Verifizierung ist das Alter geprueft und in der Datenbank
-  // eingefroren (supabase/alter-nach-verifizierung-fest.sql). Das Feld
-  // sagt das, statt eine Aenderung anzunehmen, die nie ankommt.
-  const alterFest = profile.verifiziert === true
-  document.getElementById('profile-alter').disabled = alterFest
-  document.getElementById('alter-fest-hinweis').hidden = !alterFest
+  initGeburtsdatum()
   document.getElementById('profile-ort').value = profile.ort || ''
   document.getElementById('profile-form').addEventListener('submit', speichereProfil)
 
@@ -1373,20 +1367,103 @@ async function ladeFotoHoch(e) {
 
 /* ---------- PROFIL ---------- */
 
+// GEBURTSDATUM (2.12.2026, supabase/geburtsdatum.sql)
+// Ersetzt die Alters-Auswahl. Das Datum liegt in einer eigenen Tabelle,
+// die nur der Schueler selbst und der Betreiber lesen. Nach der
+// Verifizierung ist es fest - die Datenbank lehnt eine Aenderung ab, und
+// das Feld sagt das vorher, statt eine Aenderung anzunehmen, die nie ankommt.
+let geburtsdatum = null
+
+async function initGeburtsdatum() {
+  const feld = document.getElementById('profile-geburtsdatum')
+  if (!feld) return
+  const { min, max } = geburtsdatumGrenzen()
+  feld.min = min
+  feld.max = max
+  feld.addEventListener('input', zeigeAlterAnzeige)
+  try {
+    const { data } = await supabase.from('geburtsdaten')
+      .select('geburtsdatum').eq('profil_id', profile.id).maybeSingle()
+    geburtsdatum = data?.geburtsdatum || null
+  } catch { geburtsdatum = null }
+  feld.value = geburtsdatum || ''
+  zeigeGeburtsdatumStand()
+}
+
+function zeigeGeburtsdatumStand() {
+  const feld = document.getElementById('profile-geburtsdatum')
+  if (!feld) return
+  const fest = profile.verifiziert === true && Boolean(geburtsdatum)
+  feld.disabled = fest
+  document.getElementById('alter-fest-hinweis').hidden = !fest
+  const fehlt = document.getElementById('geburtsdatum-fehlt')
+  fehlt.hidden = Boolean(geburtsdatum)
+  // Verifiziert, aber noch ohne Datum: Die Datenbank nimmt nur ein Datum,
+  // das zum geprueften Alter passt - das soll vorher dastehen.
+  fehlt.textContent = profile.verifiziert === true && profile.alter_jahre
+    ? `Trag bitte einmal dein Geburtsdatum ein – dann zählt dein Alter an deinem Geburtstag von selbst hoch. Es muss zu deinem geprüften Alter (${profile.alter_jahre} Jahre) passen.`
+    : 'Trag bitte einmal dein Geburtsdatum ein – dann zählt dein Alter an deinem Geburtstag von selbst hoch.'
+  zeigeAlterAnzeige()
+}
+
+function zeigeAlterAnzeige() {
+  const feld = document.getElementById('profile-geburtsdatum')
+  const anzeige = document.getElementById('profile-alter-anzeige')
+  if (!feld || !anzeige) return
+  const alter = feld.value ? alterAusGeburtsdatum(feld.value) : profile.alter_jahre
+  anzeige.textContent = alter != null && alter >= 0 ? `Du bist ${alter} Jahre alt. Firmen sehen nur dein Alter, nie das Datum.` : ''
+}
+
+// Die Datenbank-Funktion antwortet mit eigenen, deutschen Saetzen
+// (raise exception ... errcode in supabase/geburtsdatum.sql). Die gehoeren
+// so zum Nutzer - NUR diese Codes, alles andere (englische Rohtexte von
+// Postgres oder dem Netz) geht wie ueberall durch verstaendlich().
+function dbMeldung(error) {
+  const eigenerSatz = ['22023', '42501', 'P0001'].includes(error?.code) ? error?.message : ''
+  return eigenerSatz || verstaendlich(error)
+}
+
+// Neues Datum eintragen, falls geaendert. Gibt false zurueck, wenn
+// gespeichert werden soll, aber nicht durfte - dann bricht das Speichern ab.
+async function speichereGeburtsdatum() {
+  const feld = document.getElementById('profile-geburtsdatum')
+  if (!feld || feld.disabled || !feld.value || feld.value === geburtsdatum) return true
+  const pruefung = pruefeGeburtsdatum(feld.value)
+  if (!pruefung.ok) {
+    toast(pruefung.fehler, 'fehler')
+    feld.focus()
+    return false
+  }
+  const { data, error } = await supabase.rpc('geburtsdatum_setzen', { p_datum: feld.value })
+  if (error) {
+    toast(dbMeldung(error), 'fehler')
+    return false
+  }
+  geburtsdatum = feld.value
+  if (Number.isInteger(data)) profile.alter_jahre = data
+  zeigeGeburtsdatumStand()
+  return true
+}
+
 async function speichereProfil(e) {
   e.preventDefault()
   const btn = e.target.querySelector('button[type=submit]')
   btn.disabled = true
   btn.textContent = 'Speichert...'
 
+  // Erst das Geburtsdatum: Lehnt die Datenbank es ab, wird gar nichts
+  // gespeichert - sonst stuende "gespeichert" neben einem alten Datum.
+  if (!(await speichereGeburtsdatum())) {
+    btn.disabled = false
+    btn.textContent = 'Speichern'
+    return
+  }
+
+  // Das Alter wird NIE mehr mitgeschickt (2.12.2026): Es kommt aus dem
+  // Geburtsdatum, und die Datenbank rechnet es selbst.
   const updates = {
     name: document.getElementById('profile-name').value,
     ort: document.getElementById('profile-ort').value
-  }
-  // Verifiziert: Alter nicht mitschicken - die Datenbank wuerde es ohnehin
-  // still auf den geprueften Wert zuruecksetzen.
-  if (profile.verifiziert !== true) {
-    updates.alter_jahre = parseInt(document.getElementById('profile-alter').value)
   }
 
   // Wohnort in Koordinaten umwandeln (für den Umkreis-Filter).

@@ -232,3 +232,60 @@ export function arbeitszeitWarnungen({ mindestalter, arbeitszeit, verfuegbarkeit
   }
   return warnungen
 }
+
+// ---------------------------------------------------------------------
+// Geburtsdatum statt Alter (2.12.2026, supabase/geburtsdatum.sql)
+//
+// Das Alter blieb nach der Verifizierung fuer immer gleich - nach jedem
+// Geburtstag haette der Betreiber es von Hand aendern muessen. Jetzt
+// geben Schueler ihr Geburtsdatum an; die Datenbank rechnet das Alter
+// daraus und zaehlt es am Geburtstag selbst hoch.
+//
+// Hier im Browser nur die Vorpruefung, damit Fehler sofort am Feld
+// stehen. Verbindlich rechnet die Datenbank (alter_am, deutsche Zeit).
+
+export const MAX_SCHUELER_ALTER = MAX_ALTER
+
+// 'JJJJ-MM-TT' -> Date (lokal, 0 Uhr) oder null. Lehnt auch den 31.2. ab:
+// new Date('2010-02-31') wuerde still zum 3. Maerz.
+function alsDatum(iso) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || '').trim())
+  if (!m) return null
+  const [j, mo, t] = [Number(m[1]), Number(m[2]), Number(m[3])]
+  const d = new Date(j, mo - 1, t)
+  return d.getFullYear() === j && d.getMonth() === mo - 1 && d.getDate() === t ? d : null
+}
+
+const isoTag = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
+export function alterAusGeburtsdatum(iso, heute = new Date()) {
+  const d = alsDatum(iso)
+  if (!d) return null
+  let alter = heute.getFullYear() - d.getFullYear()
+  if (heute.getMonth() < d.getMonth() || (heute.getMonth() === d.getMonth() && heute.getDate() < d.getDate())) alter--
+  return alter
+}
+
+export function pruefeGeburtsdatum(iso, heute = new Date()) {
+  if (!String(iso || '').trim()) return { ok: false, fehler: 'Bitte gib dein Geburtsdatum an.' }
+  const d = alsDatum(iso)
+  if (!d || d > heute) return { ok: false, fehler: 'Bitte gib ein gültiges Datum an.' }
+  const alter = alterAusGeburtsdatum(iso, heute)
+  if (alter < MIN_ALTER) return { ok: false, fehler: `SchülerMatch ist ab ${MIN_ALTER} Jahren. Jünger darf man in Deutschland leider noch nicht arbeiten.` }
+  if (alter > MAX_SCHUELER_ALTER) return { ok: false, fehler: `SchülerMatch ist für Schüler bis ${MAX_SCHUELER_ALTER} Jahre.` }
+  return { ok: true, alter }
+}
+
+// Grenzen fuer <input type="date" min max>: der Kalender bietet dann
+// gar nicht erst an, was abgelehnt wuerde.
+export function geburtsdatumGrenzen(heute = new Date()) {
+  const max = new Date(heute.getFullYear() - MIN_ALTER, heute.getMonth(), heute.getDate())
+  const min = new Date(heute.getFullYear() - MAX_SCHUELER_ALTER - 1, heute.getMonth(), heute.getDate() + 1)
+  return { min: isoTag(min), max: isoTag(max) }
+}
+
+// '2010-03-12' -> '12.03.2010'
+export function datumDeutsch(iso) {
+  const d = alsDatum(iso)
+  return d ? d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''
+}

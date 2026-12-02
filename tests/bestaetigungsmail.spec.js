@@ -19,6 +19,16 @@ function registrierungOhneSession() {
   }
 }
 
+// Ein Geburtsdatum, das heute genau `jahre` alt macht (2.12.2026: Die
+// Registrierung fragt ein Datum statt eines Alters). 40 Tage Abstand zum
+// Geburtstag, damit der Test an keinem Tag kippt.
+function vorJahren(jahre) {
+  const d = new Date()
+  d.setDate(d.getDate() - 40)
+  d.setFullYear(d.getFullYear() - jahre)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 test.describe('nach der Registrierung', () => {
   test.use({ antworten: { ...require('./helpers/basis').standardAntworten(), ...registrierungOhneSession() } })
 
@@ -27,7 +37,7 @@ test.describe('nach der Registrierung', () => {
     await page.fill('#name', 'Test')
     await page.fill('#reg-email', 'kind@example.de')
     await page.fill('#reg-password', 'langgenug123')
-    await page.selectOption('#alter', { index: 1 }).catch(() => {})
+    await page.fill('#geburtsdatum', vorJahren(16))
     // Einwilligung ist unter 16 Pflicht – anhaken, falls sichtbar.
     const box = page.locator('#eltern-einwilligung')
     if (await box.isVisible().catch(() => false)) await box.check()

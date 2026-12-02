@@ -1,5 +1,5 @@
 import { supabase } from './supabase.js'
-import { pruefeAlter, brauchtEinwilligung } from './jugendschutz.js'
+import { brauchtEinwilligung, pruefeGeburtsdatum, alterAusGeburtsdatum, geburtsdatumGrenzen } from './jugendschutz.js'
 
 // Das Ziel nach dem Login (13.9.2026).
 //
@@ -118,6 +118,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (registerForm) {
+    // Geburtsdatum (2.12.2026): Kalender auf 13–20 Jahre begrenzen und die
+    // Einwilligung der Eltern nur zeigen, solange man unter 16 ist
+    // (vorher ein eigenes Skript in register.html, das am Alter-Feld hing).
+    const gebFeld = document.getElementById('geburtsdatum')
+    if (gebFeld) {
+      const { min, max } = geburtsdatumGrenzen()
+      gebFeld.min = min
+      gebFeld.max = max
+      const einwilligung = () => {
+        const alter = alterAusGeburtsdatum(gebFeld.value)
+        const box = document.getElementById('consent-group')
+        if (box) box.style.display = brauchtEinwilligung(alter) ? 'block' : 'none'
+      }
+      gebFeld.addEventListener('input', einwilligung)
+      gebFeld.addEventListener('change', einwilligung)
+    }
+
     registerForm.addEventListener('submit', async (e) => {
       e.preventDefault()
       const email = document.getElementById('reg-email').value
@@ -125,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const role = registerForm.dataset.role || 'schueler'
       const btn = registerForm.querySelector('button[type=submit]')
 
-      let name, alter, ort
+      let name, alter, ort, geburtsdatum
 
       // Freundliche Inline-Validierung
       feldFehlerWeg(registerForm)
@@ -144,14 +161,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!name.trim()) { feldFehler(document.getElementById('firma-name'), 'Bitte gib den Firmennamen ein.'); fehler = true }
       } else {
         name = document.getElementById('name').value
-        alter = document.getElementById('alter').value
+        geburtsdatum = document.getElementById('geburtsdatum').value
         ort = document.getElementById('ort').value
         if (!name.trim()) { feldFehler(document.getElementById('name'), 'Bitte gib deinen Vornamen ein.'); fehler = true }
-        // Die Auswahlliste beginnt bei 13 - hier trotzdem geprueft, denn
-        // eine Liste im Browser ist kein Schutz. Siehe js/jugendschutz.js.
-        const alterPruefung = pruefeAlter(alter)
-        if (!alterPruefung.ok) {
-          feldFehler(document.getElementById('alter'), alterPruefung.fehler); fehler = true
+        // Der Kalender ist auf 13–20 begrenzt - hier trotzdem geprueft, denn
+        // eingetippt geht alles. Verbindlich rechnet die Datenbank
+        // (supabase/geburtsdatum.sql, chk_alter_jahre).
+        const pruefung = pruefeGeburtsdatum(geburtsdatum)
+        if (!pruefung.ok) {
+          feldFehler(document.getElementById('geburtsdatum'), pruefung.fehler); fehler = true
+        } else {
+          alter = pruefung.alter
         }
 
         if (brauchtEinwilligung(alter) && !document.getElementById('eltern-einwilligung').checked) {
@@ -173,6 +193,9 @@ document.addEventListener('DOMContentLoaded', () => {
         options: {
           data: {
             name, role, alter_jahre: alter ? parseInt(alter) : null, ort,
+            // Die Datenbank legt daraus den Eintrag in `geburtsdaten` an und
+            // rechnet das Alter selbst nach (handle_new_user).
+            ...(role === 'schueler' ? { geburtsdatum } : {}),
             // Die Einwilligung der Eltern wurde bisher abgefragt und dann
             // WEGGEWORFEN. Art. 7 Abs. 1 DSGVO verlangt aber, dass sich
             // nachweisen laesst, dass eingewilligt wurde. Hier landet sie

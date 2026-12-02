@@ -61,8 +61,9 @@ function optionenVon(html, id) {
 // Jede Alters-Auswahl im Projekt. Wer eine fünfte baut, trägt sie hier ein.
 const LISTEN = [
   ['jobs.html', 'filter-alter', 'Altersfilter der Jobbörse'],
-  ['register.html', 'alter', 'Alter bei der Anmeldung'],
-  ['dashboard-schueler.html', 'profile-alter', 'Alter im Schülerprofil'],
+  // Registrierung und Schuelerprofil fragen seit 2.12.2026 das
+  // Geburtsdatum statt eines Alters - dort gilt die Grenze ueber
+  // pruefeGeburtsdatum() und den Kalender (tests/geburtsdatum.spec.js).
   ['dashboard-firma.html', 'job-mindestalter', 'Mindestalter einer Anzeige'],
 ]
 

@@ -211,33 +211,18 @@ test.describe('Konto erst ab 13', () => {
     for (const f of r) expect(f).not.toMatch(/13 Jahren ist Arbeiten/)
   })
 
-  test('die Registrierung bietet unter 13 gar nicht mehr an', async ({ page }) => {
-    const html = await page.evaluate(async () => (await fetch('/register.html')).text())
-    const liste = html.slice(html.indexOf('id="alter"'))
-    const bis = liste.slice(0, liste.indexOf('</select>'))
-    for (const verboten of ['<option>10<', '<option>11<', '<option>12<']) {
-      expect(bis, `${verboten} darf nicht wählbar sein`).not.toContain(verboten)
-    }
-    expect(bis).toContain('<option>13<')
+  // Seit 2.12.2026 fragen Registrierung und Profil das Geburtsdatum.
+  // Die Grenze 13 haelt der Kalender (min/max) und pruefeGeburtsdatum().
+  test('die Registrierung lässt keinen Kalendertag unter 13 zu', async ({ page }) => {
+    await page.goto('/register.html')
+    const max = await page.locator('#geburtsdatum').getAttribute('max')
+    const erlaubt = await modul(page, (m, d) => m.alterAusGeburtsdatum(d), max)
+    expect(erlaubt).toBe(13)
   })
 
-  test('auch das Profil im Dashboard bietet unter 13 nicht mehr an', async ({ page }) => {
-    // Nachzuegler vom 26.8.: Damals war nur register.html umgestellt
-    // worden. Im Dashboard liess sich das Alter weiter auf 10 setzen —
-    // und seit der Regel `chk_alter_jahre` in der Datenbank haette das
-    // Speichern mit einer unverstaendlichen Meldung abgelehnt.
-    const html = await page.evaluate(async () => (await fetch('/dashboard-schueler.html')).text())
-    const liste = html.slice(html.indexOf('id="profile-alter"'))
-    const bis = liste.slice(0, liste.indexOf('</select>'))
-    for (const verboten of ['value="10"', 'value="11"', 'value="12"']) {
-      expect(bis, `${verboten} darf nicht wählbar sein`).not.toContain(verboten)
-    }
-    expect(bis).toContain('value="13"')
-  })
-
-  test('das Alter wird auch im Ablauf geprüft, nicht nur in der Liste', async ({ page }) => {
+  test('das Alter wird auch im Ablauf geprüft, nicht nur im Kalender', async ({ page }) => {
     const quelle = await page.evaluate(async () => (await fetch('/js/auth.js')).text())
-    expect(quelle).toMatch(/pruefeAlter\(/)
+    expect(quelle).toMatch(/pruefeGeburtsdatum\(/)
   })
 })
 
@@ -263,9 +248,11 @@ test.describe('Einwilligung der Eltern (Art. 8 DSGVO)', () => {
     // In register.html steckt die Umschaltung als eingebettetes Skript,
     // also ausserhalb des Moduls. Zwei Stellen, dieselbe Zahl — genau
     // solches Auseinanderlaufen war der Fehler beim Anzeigenformular.
-    const html = await page.evaluate(async () => (await fetch('/register.html')).text())
-    const fn = html.slice(html.indexOf('function toggleEinwilligung'))
-    expect(fn.slice(0, 300)).toMatch(/<\s*16/)
+    // Seit 2.12.2026 blendet js/auth.js die Einwilligung ein - mit
+    // brauchtEinwilligung(), also derselben Grenze wie hier geprueft.
+    const quelle = await page.evaluate(async () => (await fetch('/js/auth.js')).text())
+    const block = quelle.slice(quelle.indexOf("getElementById('geburtsdatum')"))
+    expect(block.slice(0, 900)).toMatch(/brauchtEinwilligung\(alter\)/)
   })
 
   test('die Einwilligung wird festgehalten, nicht weggeworfen', async ({ page }) => {

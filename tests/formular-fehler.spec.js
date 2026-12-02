@@ -8,6 +8,16 @@
 // Supabase-Text angezeigt.
 const { test, expect, setupDashboard, SCHUELER } = require('./helpers/supabase-fake')
 
+// Ein Geburtsdatum, das heute genau `jahre` alt macht (2.12.2026: Die
+// Registrierung fragt ein Datum statt eines Alters). 40 Tage Abstand zum
+// Geburtstag, damit der Test an keinem Tag kippt.
+function vorJahren(jahre) {
+  const d = new Date()
+  d.setDate(d.getDate() - 40)
+  d.setFullYear(d.getFullYear() - jahre)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 test.describe('Passwort-Mindestlänge stimmt mit dem Server überein', () => {
   // Supabase ist auf 10 eingestellt. Weicht das Formular davon ab, entsteht
   // genau die Sackgasse von oben – deshalb hier festgenagelt.
@@ -32,7 +42,7 @@ test.describe('Passwort-Mindestlänge stimmt mit dem Server überein', () => {
     await page.fill('#name', 'Test')
     await page.fill('#reg-email', 'test@example.de')
     await page.fill('#reg-password', 'kurz1234')   // 8 Zeichen – zu wenig
-    await page.selectOption('#alter', { index: 1 }).catch(() => {})
+    await page.fill('#geburtsdatum', vorJahren(16))
     await page.click('button[type=submit]')
     // Die Meldung muss AM FELD stehen (nicht irgendwo) und die Zahl nennen.
     await expect(page.locator('#reg-password')).toHaveClass(/invalid/)

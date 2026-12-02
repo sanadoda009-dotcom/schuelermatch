@@ -292,6 +292,28 @@ async function installFakeSupabase(context, db) {
       if (fn === 'betreiber_statistik') {
         return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(statistikAus(db)) })
       }
+      // Geburtsdatum eintragen (2.12.2026, supabase/geburtsdatum.sql).
+      // Nachgebildet wird nur, was die Seite braucht: Eintrag in
+      // db.geburtsdaten, Alter im Profil, Antwort = Alter. Einen Fehler
+      // erzwingt ein Test mit db.__rpcFehler = { geburtsdatum_setzen: {...} }.
+      // Jeder Aufruf landet in db.__rpcAufrufe.
+      if (fn === 'geburtsdatum_setzen') {
+        ;(db.__rpcAufrufe || (db.__rpcAufrufe = [])).push({ fn, body })
+        const fehler = db.__rpcFehler?.[fn]
+        if (fehler) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify(fehler) })
+        const id = db.__auth?.user?.id || (db.profiles.find(p => p.role === 'schueler') || {}).id
+        const [j, m, t] = String(body?.p_datum).split('-').map(Number)
+        const heute = new Date()
+        let alter = heute.getFullYear() - j
+        if (heute.getMonth() + 1 < m || (heute.getMonth() + 1 === m && heute.getDate() < t)) alter--
+        const liste = db.geburtsdaten || (db.geburtsdaten = [])
+        const alt = liste.find(g => g.profil_id === id)
+        if (alt) alt.geburtsdatum = body.p_datum
+        else liste.push({ profil_id: id, geburtsdatum: body.p_datum })
+        const p = db.profiles.find(x => x.id === id)
+        if (p) p.alter_jahre = alter
+        return route.fulfill({ status: 200, contentType: 'application/json', body: String(alter) })
+      }
       // ist_admin -> false, alles andere (z.B. job_aufruf_zaehlen) -> ok
       const wert = fn === 'ist_admin' ? 'false' : 'null'
       return route.fulfill({ status: 200, contentType: 'application/json', body: wert })

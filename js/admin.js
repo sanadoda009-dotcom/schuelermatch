@@ -13,6 +13,10 @@ import { supabase } from './supabase.js'
 import { requireAuth, logout } from './session.js'
 import { toast } from './toast.js'
 import { sichereMediaUrl } from './sicher.js'
+import { datumDeutsch } from './jugendschutz.js'
+
+// profil_id -> 'JJJJ-MM-TT' (2.12.2026, siehe ladeSchueler)
+let geburtsdaten = new Map()
 import { istPdf } from './dokument-pfad.js'
 import { hinweiseZu } from './firmen-pruefung.js'
 import { zweiterFaktor } from './admin-mfa.js'
@@ -103,8 +107,18 @@ async function ladeSchueler() {
     return
   }
   alleSchueler = data || []
+  // Geburtsdatum (2.12.2026, supabase/geburtsdatum.sql): eigene Tabelle,
+  // nur Betreiber und Schueler selbst lesen sie. Beim Freischalten mit dem
+  // Ausweis vergleichen - dort steht das Datum, nicht das Alter.
+  // Klappt das Laden nicht, fehlt nur diese Zeile.
+  geburtsdaten = new Map()
+  try {
+    const { data: geb } = await supabase.from('geburtsdaten').select('profil_id, geburtsdatum')
+    for (const g of geb || []) geburtsdaten.set(g.profil_id, g.geburtsdatum)
+  } catch { /* ohne Datum weiter */ }
   render()
 }
+
 
 function hatDokument(s) {
   return Boolean(s.schuelerausweis_url || s.schulbestaetigung_url)
@@ -219,6 +233,7 @@ function karte(s) {
         <div><span>Schule</span><b>${escapeHtml(s.schule || '—')}</b></div>
         <div><span>Klasse</span><b>${escapeHtml(s.klasse || '—')}</b></div>
         <div><span>E-Mail</span><b>${escapeHtml(s.email || '—')}</b></div>
+        <div><span>Geburtsdatum</span><b>${geburtsdaten.has(s.id) ? escapeHtml(datumDeutsch(geburtsdaten.get(s.id))) : 'noch nicht eingetragen'}</b></div>
       </div>
       ${dokButtons ? `<div class="admin-dok-zeile">${dokButtons}</div>` : ''}
       ${aktionen ? `<div class="admin-aktionen">${aktionen}</div>` : ''}

@@ -2,6 +2,16 @@
 // vollständig gemockt: es entstehen KEINE echten Accounts und KEINE E-Mails.
 const { test, expect, standardAntworten } = require('./helpers/basis')
 
+// Ein Geburtsdatum, das heute genau `jahre` alt macht (2.12.2026: Die
+// Registrierung fragt ein Datum statt eines Alters). 40 Tage Abstand zum
+// Geburtstag, damit der Test an keinem Tag kippt.
+function vorJahren(jahre) {
+  const d = new Date()
+  d.setDate(d.getDate() - 40)
+  d.setFullYear(d.getFullYear() - jahre)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 test.describe('Login', () => {
   test('falsche Zugangsdaten zeigen eine freundliche Fehlermeldung', async ({ page }) => {
     await page.goto('/login.html')
@@ -43,21 +53,21 @@ test.describe('Registrierung – Validierung (kein Request nötig)', () => {
   test('leeres Formular zeigt Inline-Fehler an allen Pflichtfeldern', async ({ page }) => {
     await page.goto('/register.html')
     await page.getByRole('button', { name: 'Account erstellen' }).click()
-    await expect(page.locator('.field-error')).toHaveCount(5) // E-Mail, Passwort, Name, Alter, Einwilligung
+    await expect(page.locator('.field-error')).toHaveCount(5) // E-Mail, Passwort, Name, Geburtsdatum, Einwilligung
     await expect(page.locator('#reg-email')).toHaveClass(/invalid/)
   })
 
   test('unter 16: Eltern-Einwilligung ist Pflicht, ab 16 nicht', async ({ page }) => {
     await page.goto('/register.html')
     await page.locator('#name').fill('Lena')
-    await page.locator('#alter').selectOption('14')
+    await page.locator('#geburtsdatum').fill(vorJahren(14))
     await page.locator('#reg-email').fill('lena@example.com')
     await page.locator('#reg-password').fill('superlanges-pw')
     await page.getByRole('button', { name: 'Account erstellen' }).click()
     await expect(page.locator('.field-error')).toHaveText(['Bitte bestätige die Einwilligung deiner Eltern.'])
 
     // Ab 16 verschwindet die Checkbox komplett
-    await page.locator('#alter').selectOption('17')
+    await page.locator('#geburtsdatum').fill(vorJahren(17))
     await expect(page.locator('#consent-group')).toBeHidden()
   })
 
@@ -86,7 +96,7 @@ test.describe('Registrierung – SignUp (gemockt)', () => {
   test('erfolgreiches Schüler-SignUp zeigt die „Fast geschafft"-Ansicht', async ({ page }) => {
     await page.goto('/register.html')
     await page.locator('#name').fill('Jonas')
-    await page.locator('#alter').selectOption('16')
+    await page.locator('#geburtsdatum').fill(vorJahren(16))
     await page.locator('#ort').fill('München')
     await page.locator('#reg-email').fill('jonas@example.com')
     await page.locator('#reg-password').fill('sicheres-passwort-1')

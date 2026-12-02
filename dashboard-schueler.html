@@ -363,25 +363,23 @@
           <input type="text" id="profile-name" required>
         </div>
         <div class="form-group">
-          <label for="profile-alter">Alter</label>
-          <!-- Beginnt bei 13: Unter 13 ist Arbeiten nicht erlaubt
-               (§ 5 JArbSchG). register.html wurde am 26.8. umgestellt,
-               hier war es uebersehen worden - und seit der Regel
-               chk_alter_jahre in der Datenbank haette ein Speichern mit
-               10 eine unverstaendliche Meldung ergeben. -->
-          <select id="profile-alter" aria-describedby="alter-fest-hinweis">
-            <option value="13">13</option><option value="14">14</option><option value="15">15</option>
-            <option value="16">16</option><option value="17">17</option><option value="18">18</option>
-            <option value="19">19</option><option value="20">20</option>
-          </select>
-          <!-- Seit 20.10.2026 friert die Datenbank das Alter nach der
-               Verifizierung ein (supabase/alter-nach-verifizierung-fest.sql).
-               Ohne diesen Hinweis saehe ein Schueler sein neues Alter
-               "gespeichert" - und beim naechsten Laden wieder das alte. -->
+          <label for="profile-geburtsdatum">Geburtsdatum</label>
+          <!-- Seit 2.12.2026 ein Datum statt einer Alters-Auswahl
+               (supabase/geburtsdatum.sql). Das Alter zaehlt am Geburtstag
+               von selbst hoch; Firmen sehen nur das Alter, nie das Datum. -->
+          <input type="date" id="profile-geburtsdatum" autocomplete="bday" aria-describedby="profile-alter-anzeige alter-fest-hinweis geburtsdatum-fehlt">
+          <p class="feld-hilfe" id="profile-alter-anzeige" role="status"></p>
+          <!-- Noch ein Konto von vor dem 2.12.2026: nur ein Alter, kein Datum. -->
+          <p class="feld-hilfe geburtsdatum-fehlt" id="geburtsdatum-fehlt" hidden>
+            Trag bitte einmal dein Geburtsdatum ein – dann zählt dein Alter an deinem Geburtstag von selbst hoch.
+          </p>
+          <!-- Nach der Verifizierung ist das Datum fest (wie vorher das Alter
+               seit 20.10.2026). Ohne diesen Hinweis saehe ein Schueler seine
+               Aenderung "gespeichert" - und beim naechsten Laden die alte. -->
           <p class="feld-hilfe" id="alter-fest-hinweis" hidden>
-            Dein Alter haben wir bei der Verifizierung mit deinem Ausweis geprüft –
-            deshalb kannst du es hier nicht mehr ändern. Hattest du Geburtstag?
-            Schreib uns (Kontakt im <a href="impressum.html">Impressum</a>), dann tragen wir es ein.
+            Dein Geburtsdatum haben wir bei der Verifizierung mit deinem Ausweis geprüft –
+            deshalb kannst du es hier nicht mehr ändern. Dein Alter zählt an deinem Geburtstag von selbst hoch.
+            Ist etwas falsch? Schreib uns (Kontakt im <a href="impressum.html">Impressum</a>).
           </p>
         </div>
         <div class="form-group">

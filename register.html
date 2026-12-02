@@ -58,15 +58,12 @@
       <!-- Nur für Schüler -->
       <div id="schueler-fields">
         <div class="form-group">
-          <label for="alter">Alter</label>
-          <select id="alter" onchange="toggleEinwilligung()">
-            <option value="">Bitte wählen</option>
-            <!-- Beginnt bei 13: Unter 13 ist Arbeiten in Deutschland nicht
-                 erlaubt (§ 5 JArbSchG). 10, 11 und 12 standen hier bis zum
-                 26.8. zur Wahl - siehe js/jugendschutz.js. -->
-            <option>13</option><option>14</option><option>15</option>
-            <option>16</option><option>17</option><option>18</option><option>19</option><option>20</option>
-          </select>
+          <label for="geburtsdatum">Geburtsdatum</label>
+          <!-- Seit 2.12.2026 ein Datum statt einer Alters-Auswahl: Das Alter
+               zaehlt dann am Geburtstag von selbst hoch (supabase/geburtsdatum.sql).
+               Ab 13 (§ 5 JArbSchG), bis 20 - min/max setzt js/auth.js. -->
+          <input type="date" id="geburtsdatum" autocomplete="bday" aria-describedby="geburtsdatum-hilfe">
+          <p class="feld-hilfe" id="geburtsdatum-hilfe">Firmen sehen nur dein Alter, nie das Datum.</p>
         </div>
         <div class="form-group">
           <label for="ort">Wohnort</label>
@@ -162,11 +159,8 @@
   const params = new URLSearchParams(window.location.search);
   if (params.get('rolle') === 'firma') setRole('firma');
 
-  function toggleEinwilligung() {
-    const alter = parseInt(document.getElementById('alter').value);
-    const zeigen = !alter || alter < 16;
-    document.getElementById('consent-group').style.display = zeigen ? 'block' : 'none';
-  }
+  // Die Einwilligung der Eltern (unter 16) blendet js/auth.js ein und aus,
+  // seit dort das Alter aus dem Geburtsdatum berechnet wird (2.12.2026).
 </script>
 </body>
 </html>
