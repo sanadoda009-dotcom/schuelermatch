@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>E-Mails abbestellen – SchülerMatch</title>
+<meta name="description" content="E-Mails über neue Bewerbungen bei SchülerMatch abbestellen.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/monitoring.js"></script>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<!--
+  Bewusst OHNE js/gate.js: Diese Seite wird aus einer E-Mail heraus
+  aufgerufen. Wer sich abmelden will, soll das können, ohne vorher ein
+  Baustellen-Passwort einzugeben. Sonst meldet sich niemand ab und
+  markiert die Mail stattdessen als Spam.
+-->
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="logo"><img src="assets/logo.png" alt="SchülerMatch" class="logo-img" width="480" height="91"></a>
+</nav>
+
+<main class="legal-page wrap">
+  <h1>E-Mails abbestellen</h1>
+  <p class="legal-sub">Ein Klick, keine Anmeldung nötig</p>
+
+  <section class="legal-highlight" id="zustand" aria-live="polite">
+    <h2 id="zustand-titel">Einen Moment …</h2>
+    <p id="zustand-text">Wir melden dich gerade ab.</p>
+  </section>
+
+  <section>
+    <p>Dein Firmenkonto und deine Anzeigen bleiben, wie sie sind — Schüler können sich weiter bewerben.
+       Neue Bewerbungen siehst du jederzeit in deinem Dashboard. Die E-Mails schaltest du dort
+       im Firmenprofil wieder ein, unter „E-Mail bei neuen Bewerbungen“.</p>
+    <div class="fehler-knoepfe" style="justify-content:flex-start;">
+      <a class="btn btn-green" href="dashboard-firma.html?ansicht=bewerbungen">Bewerbungen ansehen</a>
+      <a class="btn btn-outline" href="dashboard-firma.html?ansicht=profil">Zum Firmenprofil</a>
+    </div>
+  </section>
+</main>
+
+<!-- Dieselbe Fusszeile auf JEDER Seite, angemeldet wie abgemeldet (28.11.2026).
+     tests/fusszeile.spec.js haelt fest, dass sie ueberall gleich ist. -->
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="logo"><img src="assets/logo-light.png" alt="SchülerMatch" class="footer-logo-img" width="480" height="91"></div>
+      <p style="margin-top:10px; font-size:0.85rem; max-width:280px; opacity:0.7;">Die Matching-Plattform nur für Schüler. Sicher, lokal, kostenlos.</p>
+    </div>
+    <div class="footer-links">
+      <a href="ratgeber.html">Ratgeber</a>
+      <a href="ferienjob.html">Ferienjob</a>
+      <a href="fairer-lohn.html">Fairer Lohn</a>
+      <a href="taschengeld.html">Taschengeld</a>
+      <a href="gesundheitszeugnis.html">Gesundheitszeugnis</a>
+      <a href="arbeitsvertrag.html">Arbeitsvertrag</a>
+      <a href="bewerbungsfoto.html">Bewerbungsfoto</a>
+      <a href="fuer-firmen.html">Für Arbeitgeber</a>
+      <a href="eltern.html">Für Eltern</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="job-finder.html">Job-Finder</a>
+      <a href="jobideen.html">Jobideen</a>
+      <a href="jugendarbeitsschutz.html">Jugendarbeitsschutz</a>
+      <a href="mailto:sanadoda009@gmail.com">Kontakt</a>
+    </div>
+  </div>
+  <div class="footer-bottom wrap">© 2026 SchülerMatch</div>
+</footer>
+
+<script type="module" src="js/firma-mails-aus.js"></script>
+</body>
+</html>

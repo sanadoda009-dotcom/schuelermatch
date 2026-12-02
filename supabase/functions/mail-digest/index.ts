@@ -33,22 +33,50 @@ function esc(s: unknown): string {
     .replaceAll("'", '&#39;')
 }
 
-function rahmen(inhalt: string): string {
+// Ein-Klick-Abmeldung (2.12.2026, supabase/firma-mails-abmelden.sql).
+// Vorher stand hier nur "im Firmenprofil umstellen" - dafuer muss man
+// sich anmelden, und wer genervt ist, klickt lieber auf "Spam".
+function rahmen(inhalt: string, abmeldeLink: string | null): string {
+  const abmelden = abmeldeLink
+    ? ` Keine Lust mehr auf diese Mails? <a href="${abmeldeLink}" style="color:#00795c">Mit einem Klick abbestellen</a> – ohne Anmeldung.`
+    : ''
   return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#161a1f">
     <div style="height:4px;background-color:#00795c;background-image:linear-gradient(120deg,#00c896,#2b2f8f);border-radius:4px"></div>
     <div style="padding:24px 4px">${inhalt}</div>
     <p style="font-size:12px;color:#9aa0a8;border-top:1px solid #e7e3da;padding-top:14px">
-      Tägliche Zusammenfassung von SchülerMatch. Im Firmenprofil kannst du auf „sofort" oder „aus" umstellen.
+      Tägliche Zusammenfassung von SchülerMatch. Im Firmenprofil kannst du auf „sofort" oder „aus" umstellen.${abmelden}
     </p>
   </div>`
 }
 
-async function sendeMail(an: string, betreff: string, inhalt: string): Promise<boolean> {
+// Holt fuer jede Firma ihre Abmelde-Kennung und legt fehlende an.
+// Klappt das nicht, geht die Mail trotzdem raus - nur ohne Link.
+async function abmeldeLinks(firmenIds: string[]): Promise<Map<string, string>> {
+  const links = new Map<string, string>()
+  if (!firmenIds.length) return links
+  const { error: anlegen } = await supabase
+    .from('firma_mail_token')
+    .upsert(firmenIds.map(firma_id => ({ firma_id })), { onConflict: 'firma_id', ignoreDuplicates: true })
+  if (anlegen) console.error('Abmelde-Kennung anlegen:', anlegen)
+  const { data, error } = await supabase
+    .from('firma_mail_token')
+    .select('firma_id, token')
+    .in('firma_id', firmenIds)
+  if (error) console.error('Abmelde-Kennung lesen:', error)
+  for (const z of data ?? []) links.set(z.firma_id, `${SITE_URL}/firma-mails-aus.html?token=${z.token}`)
+  return links
+}
+
+async function sendeMail(an: string, betreff: string, inhalt: string, abmeldeLink: string | null): Promise<boolean> {
   if (!an) return false
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: ABSENDER, to: an, subject: betreff, html: rahmen(inhalt) }),
+    body: JSON.stringify({
+      from: ABSENDER, to: an, subject: betreff, html: rahmen(inhalt, abmeldeLink),
+      // Mailprogramme zeigen damit oben einen eigenen "Abbestellen"-Knopf.
+      ...(abmeldeLink ? { headers: { 'List-Unsubscribe': `<${abmeldeLink}>` } } : {}),
+    }),
   })
   if (!res.ok) console.error('Resend-Fehler:', res.status, await res.text())
   return res.ok
@@ -88,8 +116,10 @@ Deno.serve(async () => {
     eintrag.jobs.set(titel, (eintrag.jobs.get(titel) ?? 0) + 1)
   }
 
+  const links = await abmeldeLinks([...proFirma.keys()])
+
   let gesendet = 0
-  for (const firma of proFirma.values()) {
+  for (const [firmaId, firma] of proFirma) {
     const gesamt = [...firma.jobs.values()].reduce((a, n) => a + n, 0)
     const liste = [...firma.jobs.entries()]
       .map(([titel, n]) => `<li><b>${n}</b> für „${esc(titel)}"</li>`)
@@ -103,6 +133,7 @@ Deno.serve(async () => {
        <p><a href="${SITE_URL}/dashboard-firma.html?ansicht=bewerbungen"
          style="display:inline-block;background:#2b2f8f;color:#fff;padding:11px 20px;border-radius:10px;text-decoration:none">
          Bewerbungen ansehen</a></p>`,
+      links.get(firmaId) ?? null,
     )
     if (ok) gesendet++
   }

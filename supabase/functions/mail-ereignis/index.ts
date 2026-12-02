@@ -50,22 +50,51 @@ function vorname(name: unknown): string {
   return esc(String(name ?? '').split(' ')[0] || 'Hallo')
 }
 
-function rahmen(inhalt: string): string {
+// abmeldeLink nur bei der Sofort-Mail an Firmen (2.12.2026,
+// supabase/firma-mails-abmelden.sql). Die uebrigen Mails hier sind
+// einmalige Ereignisse (Zusage, Absage, Freischaltung), keine Serie.
+function rahmen(inhalt: string, abmeldeLink: string | null = null): string {
+  const abmelden = abmeldeLink
+    ? ` Keine Lust mehr auf diese Mails? <a href="${abmeldeLink}" style="color:#00795c">Mit einem Klick abbestellen</a> – ohne Anmeldung.`
+    : ''
   return `<div style="font-family:Arial,sans-serif;max-width:520px;margin:0 auto;color:#161a1f">
     <div style="height:4px;background-color:#00795c;background-image:linear-gradient(120deg,#00c896,#2b2f8f);border-radius:4px"></div>
     <div style="padding:24px 4px">${inhalt}</div>
     <p style="font-size:12px;color:#9aa0a8;border-top:1px solid #e7e3da;padding-top:14px">
-      Du bekommst diese E-Mail von SchülerMatch. Einstellungen änderst du in deinem Dashboard.
+      Du bekommst diese E-Mail von SchülerMatch. Einstellungen änderst du in deinem Dashboard.${abmelden}
     </p>
   </div>`
 }
 
-async function sendeMail(an: string | null | undefined, betreff: string, inhalt: string): Promise<boolean> {
+// Abmelde-Kennung der Firma holen, fehlende anlegen. Klappt das nicht,
+// geht die Mail trotzdem raus - nur ohne Link.
+async function abmeldeLink(firmaId: string | null | undefined): Promise<string | null> {
+  if (!firmaId) return null
+  const { error: anlegen } = await supabase
+    .from('firma_mail_token')
+    .upsert({ firma_id: firmaId }, { onConflict: 'firma_id', ignoreDuplicates: true })
+  if (anlegen) console.error('Abmelde-Kennung anlegen:', anlegen)
+  const { data, error } = await supabase
+    .from('firma_mail_token')
+    .select('token')
+    .eq('firma_id', firmaId)
+    .maybeSingle()
+  if (error || !data?.token) {
+    if (error) console.error('Abmelde-Kennung lesen:', error)
+    return null
+  }
+  return `${SITE_URL}/firma-mails-aus.html?token=${data.token}`
+}
+
+async function sendeMail(an: string | null | undefined, betreff: string, inhalt: string, abmeldeLink: string | null = null): Promise<boolean> {
   if (!an) return false
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ from: ABSENDER, to: an, subject: betreff, html: rahmen(inhalt) }),
+    body: JSON.stringify({
+      from: ABSENDER, to: an, subject: betreff, html: rahmen(inhalt, abmeldeLink),
+      ...(abmeldeLink ? { headers: { 'List-Unsubscribe': `<${abmeldeLink}>` } } : {}),
+    }),
   })
   if (!res.ok) console.error('Resend-Fehler:', res.status, await res.text())
   return res.ok
@@ -134,7 +163,7 @@ Deno.serve(async (req) => {
       // '*' statt fester Spalten (13.9.2026): So kommt `absage_grund` mit,
       // sobald supabase/bewerbung-stand.sql eingespielt ist – und eine
       // fehlende Spalte bricht die Abfrage nicht ab (dann gäbe es gar keine Mail).
-      .select('*, job:job_id(titel, firma:firma_id(name, email, benachrichtigung)), schueler:schueler_id(name, email)')
+      .select('*, job:job_id(titel, firma:firma_id(id, name, email, benachrichtigung)), schueler:schueler_id(name, email)')
       .eq('id', id)
       .single()
     if (error || !b) return new Response('lookup failed', { status: 200 })
@@ -157,6 +186,7 @@ Deno.serve(async (req) => {
            <p><a href="${SITE_URL}/dashboard-firma.html?ansicht=bewerbungen"
              style="display:inline-block;background:#2b2f8f;color:#fff;padding:11px 20px;border-radius:10px;text-decoration:none">
              Bewerbung ansehen</a></p>`,
+          await abmeldeLink(firma.id),
         )
       }
     } else if (payload.type === 'UPDATE') {
