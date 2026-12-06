@@ -680,6 +680,30 @@ function bewerberItemHtml(b, job) {
   const email = escapeHtml(b.bewerber.email || '')
   const daten = `data-email="${email}" data-name="${escapeHtml(b.bewerber.name || '')}" data-jobtitel="${escapeHtml(job.titel || '')}"`
   const statusIcon = status === 'angenommen' ? BK_ICON.haken : status === 'abgelehnt' ? BK_ICON.kreuz : BK_ICON.uhr
+  // Zurueckgezogen (2.12.2026, supabase/bewerbung-zurueckziehen.sql): Name
+  // bleibt stehen - bei einer Zusage muss die Firma wissen, wer abgesagt
+  // hat. Kontakt, Unterlagen und Anschreiben nicht mehr.
+  if (status === 'zurueckgezogen') {
+    const am = b.zurueckgezogen_am
+      ? new Date(b.zurueckgezogen_am).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' })
+      : ''
+    return `
+    <article class="bewerber-item bk-karte bk-karte--zurueckgezogen">
+      <div class="bew-person">
+        <div class="cv-photo-preview bew-foto" ${foto ? `style="background-image:url('${foto}')"` : ''}>${foto ? '' : escapeHtml((b.bewerber.name || '?')[0].toUpperCase())}</div>
+        <div class="bew-angaben">
+          <div class="bew-name">
+            <strong>${escapeHtml(b.bewerber.name || 'Unbekannt')}</strong>
+            ${meta ? `<span class="bew-meta">${meta}</span>` : ''}
+          </div>
+          <div class="bew-marken">
+            <span class="status-badge status-zurueckgezogen">${BK_ICON.kreuz}${statusLabel(b.status)}</span>
+          </div>
+          <p class="bk-zurueckgezogen">${escapeHtml(b.bewerber.name || 'Der Schüler')} hat die Bewerbung${am ? ` am ${am}` : ''} zurückgezogen. Du musst nichts mehr tun.</p>
+        </div>
+      </div>
+    </article>`
+  }
   return `
     <article class="bewerber-item bk-karte bk-karte--${escapeHtml(status)}">
       <div class="bew-person">
@@ -1207,6 +1231,7 @@ async function ladeEigeneJobs() {
 function statusLabel(status) {
   if (status === 'angenommen') return 'Angenommen'
   if (status === 'abgelehnt') return 'Abgelehnt'
+  if (status === 'zurueckgezogen') return 'Zurückgezogen'
   return 'Offen'
 }
 

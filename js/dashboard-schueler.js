@@ -443,6 +443,7 @@ const MB_STAND = {
   zusage:    { label: 'Zusage',    icon: MB_ICON.zusage },
   absage:    { label: 'Absage',    icon: MB_ICON.absage },
   beendet:   { label: 'Beendet',   icon: MB_ICON.ende },
+  zurueckgezogen: { label: 'Zurückgezogen', icon: MB_ICON.ende },
 }
 
 const MB_FILTER = [
@@ -479,11 +480,19 @@ function anzeigeZustand(b) {
 }
 
 function istOffen(b) {
-  return !istEntschieden(b) && anzeigeZustand(b) === 'da'
+  return !istEntschieden(b) && b.status !== 'zurueckgezogen' && anzeigeZustand(b) === 'da'
+}
+
+// Zurueckziehen (2.12.2026, supabase/bewerbung-zurueckziehen.sql): solange
+// die Firma nicht abgesagt hat und die Anzeige nicht geloescht ist.
+function kannZurueckziehen(b) {
+  const status = b.status || 'ausstehend'
+  return Boolean(b.job_id) && (status === 'ausstehend' || status === 'angenommen')
 }
 
 // Der eine Zustand, den das Abzeichen zeigt - nur aus echten Spalten.
 function bewerbungsStand(b) {
+  if (b.status === 'zurueckgezogen') return 'zurueckgezogen'
   if (b.status === 'angenommen') return 'zusage'
   if (b.status === 'abgelehnt') return 'absage'
   if (anzeigeZustand(b) !== 'da') return 'beendet'
@@ -629,11 +638,51 @@ function zeichneMeineBewerbungen() {
     e.preventDefault()
     oeffneDetail(a.dataset.aehnlich)
   }))
+  container.querySelectorAll('[data-zurueckziehen]').forEach(btn =>
+    btn.addEventListener('click', () => zurueckziehen(btn)))
   container.querySelector('#mb-sortierung')?.addEventListener('change', (e) => {
     mbSortierung = e.target.value
     zeichneMeineBewerbungen()
     container.querySelector('#mb-sortierung')?.focus()
   })
+}
+
+// Bewerbung zurueckziehen (2.12.2026). Zwei Klicks direkt am Knopf, kein
+// Popup: Der erste zeigt, was passiert, erst der zweite zieht zurueck.
+async function zurueckziehen(btn) {
+  const id = btn.dataset.zurueckziehen
+  const hinweis = document.getElementById(`zurueck-hinweis-${id}`)
+  if (btn.dataset.confirm !== '1') {
+    btn.dataset.confirm = '1'
+    btn.textContent = 'Ja, wirklich zurückziehen'
+    btn.classList.add('mb-zurueck-knopf--sicher')
+    if (hinweis) hinweis.hidden = false
+    clearTimeout(btn._zurueck)
+    btn._zurueck = setTimeout(() => {
+      btn.dataset.confirm = '0'
+      btn.textContent = 'Bewerbung zurückziehen'
+      btn.classList.remove('mb-zurueck-knopf--sicher')
+      if (hinweis) hinweis.hidden = true
+    }, 8000)
+    return
+  }
+  clearTimeout(btn._zurueck)
+  btn.disabled = true
+  const { error } = await supabase.rpc('bewerbung_zurueckziehen', { p_id: id })
+  if (error) {
+    btn.disabled = false
+    toast(dbMeldung(error), 'fehler')
+    return
+  }
+  const b = meineBewerbungen.find(x => x.id === id)
+  if (b) {
+    b.status = 'zurueckgezogen'
+    b.zurueckgezogen_am = new Date().toISOString()
+    b.telefon = null
+    if (b.job_id) bewerbungsStatus[b.job_id] = 'zurueckgezogen'
+  }
+  toast('Bewerbung zurückgezogen')
+  zeichneMeineBewerbungen()
 }
 
 // "Aehnliche Jobs" unter einer Absage oder beendeten Anzeige (2.12.2026).
@@ -686,7 +735,11 @@ function bewerbungKarte(b, index = 0) {
         b.angesehen_am ? `<em>${kurzesDatum(b.angesehen_am)}</em>` : ''}</div>`
     : '<div class="bew-schritt aktiv"><span class="punkt">◐</span>Wartet auf die Firma</div>'
 
-  const schritt3 = status === 'angenommen'
+  const zurueck = status === 'zurueckgezogen'
+  const schritt3 = zurueck
+    ? `<div class="bew-schritt done neutral"><span class="punkt">–</span>Zurückgezogen${
+        b.zurueckgezogen_am ? `<em>${kurzesDatum(b.zurueckgezogen_am)}</em>` : ''}</div>`
+    : status === 'angenommen'
     ? `<div class="bew-schritt done gruen"><span class="punkt">★</span>Zusage!${
         b.entschieden_am ? `<em>${kurzesDatum(b.entschieden_am)}</em>` : ''}</div>`
     : status === 'abgelehnt'
@@ -729,7 +782,7 @@ function bewerbungKarte(b, index = 0) {
         <div class="bew-schritt done"><span class="punkt">✓</span>Eingereicht</div>
         <div class="bew-linie ${gesehen ? 'done' : ''}"></div>
         ${schritt2}
-        <div class="bew-linie ${entschieden ? 'done' : ''}"></div>
+        <div class="bew-linie ${entschieden || zurueck ? 'done' : ''}"></div>
         ${schritt3}
       </div>
 
@@ -741,6 +794,12 @@ function bewerbungKarte(b, index = 0) {
           <p>Sag deinen Eltern Bescheid, bevor du zusagst oder zu einem Treffen gehst.
           Kommt dir etwas komisch vor – etwa eine Bitte um Geld oder ein Treffen allein –,
           <a href="eltern.html">lies hier nach</a> oder melde die Anzeige.</p>
+        </div>` : ''}
+      ${zurueck ? `
+        <div class="bew-beendet bew-zurueckgezogen">
+          <p><b>Du hast diese Bewerbung${b.zurueckgezogen_am ? ` am ${escapeHtml(langesDatum(b.zurueckgezogen_am))}` : ''} zurückgezogen.</b>
+          Die Firma sieht das und meldet sich nicht mehr. Deine Rückrufnummer haben wir dabei gelöscht.</p>
+          <a class="btn btn-outline bew-beendet-weiter" href="dashboard-schueler.html?ansicht=jobs">Andere Jobs ansehen</a>
         </div>` : ''}
       ${stand === 'beendet' ? `
         <div class="bew-beendet">
@@ -763,12 +822,20 @@ function bewerbungKarte(b, index = 0) {
           <dl>
             <dt>Lebenslauf</dt><dd>${b.lebenslauf_url ? 'als PDF angehängt' : '—'}</dd>
             ${b.zeugnis_url ? '<dt>Zeugnis</dt><dd>angehängt</dd>' : ''}
-            <dt>Rückrufnummer</dt><dd>${b.telefon ? `<span class="mono">${escapeHtml(b.telefon)}</span>` : 'keine – die Firma schreibt dir eine E-Mail'}</dd>
+            <dt>Rückrufnummer</dt><dd>${b.telefon ? `<span class="mono">${escapeHtml(b.telefon)}</span>` : zurueck ? 'gelöscht' : 'keine – die Firma schreibt dir eine E-Mail'}</dd>
             <dt>Anschreiben</dt><dd>${anschreiben ? `<span class="mb-anschreiben">${escapeHtml(anschreiben)}</span>` : 'ohne Anschreiben beworben'}</dd>
           </dl>
         </details>
         ${zurAnzeige ? `<a class="mb-zur-anzeige" href="${zurAnzeige}">Zur Anzeige ${MB_ICON.pfeil}</a>` : ''}
       </div>
+      ${kannZurueckziehen(b) ? `
+        <div class="mb-zurueck">
+          <button type="button" class="mb-zurueck-knopf" data-zurueckziehen="${escapeHtml(b.id)}">Bewerbung zurückziehen</button>
+          <p class="mb-zurueck-hinweis" id="zurueck-hinweis-${escapeHtml(b.id)}" hidden>${status === 'angenommen'
+            ? 'Die Firma hat dir schon zugesagt – sie bekommt eine E-Mail, dass du doch nicht kommst.'
+            : 'Die Firma sieht dann, dass du nicht mehr interessiert bist.'}
+            Auf diese Anzeige kannst du dich danach nicht noch einmal bewerben.</p>
+        </div>` : ''}
     </article>`
 }
 
@@ -2097,7 +2164,7 @@ async function zeichneCvMini() {
     }
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'js/vendor/pdfjs-3.11.174-pdf.worker.min.js'
     const doc = await erzeugeLebenslaufPdf(cvExportDaten())
-    const pdf = await window.pdfjsLib.getDocument({ data: doc.output('arraybuffer') }).promise
+    const pdf = await window.pdfjsLib.getDocument({ data: doc.output('arraybuffer'), isEvalSupported: false }).promise
     const page = await pdf.getPage(1)
     const vp = page.getViewport({ scale: 0.32 })
     const canvas = document.getElementById('cv-mini')
@@ -2233,6 +2300,7 @@ async function sendeBewerbung(e) {
 function schuelerStatusLabel(status) {
   if (status === 'angenommen') return '🎉 Angenommen – die Firma meldet sich!'
   if (status === 'abgelehnt') return 'Diesmal nicht geklappt – dranbleiben!'
+  if (status === 'zurueckgezogen') return 'Bewerbung zurückgezogen'
   return '⏳ Beworben – Antwort ausstehend'
 }
 

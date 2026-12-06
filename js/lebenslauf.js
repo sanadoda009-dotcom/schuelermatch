@@ -884,7 +884,7 @@ async function zeichneSeiten(doc, lauf) {
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
     pdfjs.GlobalWorkerOptions.workerSrc = 'js/vendor/pdfjs-3.11.174-pdf.worker.min.js'
   }
-  const pdf = await mitZeitlimit(pdfjs.getDocument({ data: doc.output('arraybuffer') }).promise, 8000, 'PDF öffnen')
+  const pdf = await mitZeitlimit(pdfjs.getDocument({ data: doc.output('arraybuffer'), isEvalSupported: false }).promise, 8000, 'PDF öffnen')
   const seiten = []
   for (let n = 1; n <= pdf.numPages; n++) {
     if (lauf !== vorschauLauf) return null

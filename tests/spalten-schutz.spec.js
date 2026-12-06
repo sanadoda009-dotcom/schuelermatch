@@ -50,7 +50,9 @@ function neueSpalten(tabelle) {
 // ersetzt. Hier fest benannt, damit eine aeltere Fassung nicht zaehlt.
 // 22.11.2026: chat-abschaffen.sql ersetzt die Funktion (friert telefon ein).
 // 2.12.2026: bewerbung-erinnerung.sql ersetzt sie (friert erinnert_am ein).
-const TRIGGER_DATEI = 'bewerbung-erinnerung.sql'
+// 2.12.2026: bewerbung-zurueckziehen.sql ersetzt sie (friert zurueckgezogen_am
+// ein, Status `zurueckgezogen` endgueltig).
+const TRIGGER_DATEI = 'bewerbung-zurueckziehen.sql'
 
 test('jede neue Spalte an bewerbungen ist eingefroren oder bewusst aenderbar', async () => {
   const trigger = code(TRIGGER_DATEI)

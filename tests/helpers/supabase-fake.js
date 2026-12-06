@@ -314,6 +314,15 @@ async function installFakeSupabase(context, db) {
         if (p) p.alter_jahre = alter
         return route.fulfill({ status: 200, contentType: 'application/json', body: String(alter) })
       }
+      // Bewerbung zurueckziehen (2.12.2026, supabase/bewerbung-zurueckziehen.sql).
+      if (fn === 'bewerbung_zurueckziehen') {
+        ;(db.__rpcAufrufe || (db.__rpcAufrufe = [])).push({ fn, body })
+        const fehler = db.__rpcFehler?.[fn]
+        if (fehler) return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify(fehler) })
+        const b = (db.bewerbungen || []).find(x => x.id === body?.p_id)
+        if (b) Object.assign(b, { status: 'zurueckgezogen', zurueckgezogen_am: new Date().toISOString(), telefon: null })
+        return route.fulfill({ status: 204, body: '' })
+      }
       // ist_admin -> false, alles andere (z.B. job_aufruf_zaehlen) -> ok
       const wert = fn === 'ist_admin' ? 'false' : 'null'
       return route.fulfill({ status: 200, contentType: 'application/json', body: wert })

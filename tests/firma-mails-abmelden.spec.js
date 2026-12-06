@@ -88,9 +88,12 @@ test.describe('die Mails an Firmen tragen den Link', () => {
     })
   }
 
-  test('mail-ereignis haengt den Link nur an die Sofort-Mail der Firma', () => {
+  // Seit 2.12.2026 zwei Firmen-Mails: Sofort-Mail und zurueckgezogene
+  // Zusage (bewerbung-zurueckziehen.sql). Beide an firma.id, nie an Schueler.
+  test('mail-ereignis haengt den Link nur an Mails an die Firma', () => {
     const q = lies('supabase/functions/mail-ereignis/index.ts')
-    expect(q.match(/await abmeldeLink\(/g) || []).toHaveLength(1)
+    expect(q.match(/await abmeldeLink\(/g) || []).toHaveLength(2)
+    expect(q.match(/await abmeldeLink\(firma\.id\)/g) || []).toHaveLength(2)
     expect(q).toContain('firma:firma_id(id, name, email, benachrichtigung)')
   })
 })

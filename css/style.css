@@ -4362,3 +4362,24 @@ a.anz-aktion { text-decoration: none; }
 .mb-aehnlich a span { color: var(--ink-soft); font-size: 0.8rem; }
 .aehnliche-wrap { max-width: 760px; padding-bottom: 64px; }
 .aehnliche-wrap .aehnliche { margin-top: -32px; }
+
+/* Bewerbung zurueckziehen (2.12.2026, supabase/bewerbung-zurueckziehen.sql) */
+.mb-status--zurueckgezogen { color: var(--ink-soft); background: var(--paper); border-color: var(--line); }
+.mb-karte--zurueckgezogen .mb-titel { color: var(--ink-soft); }
+.job-status--zurueckgezogen { background: var(--paper); color: var(--ink-soft); border-color: var(--line); }
+.mb-zurueck { margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.mb-zurueck-knopf {
+  min-height: 44px; padding: 8px 2px; background: none; border: 0; cursor: pointer;
+  font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--ink-soft);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+.mb-zurueck-knopf:hover { color: var(--coral); }
+.mb-zurueck-knopf--sicher {
+  padding: 8px 14px; border-radius: 10px; text-decoration: none;
+  background: var(--coral); color: #fff;
+}
+.mb-zurueck-knopf--sicher:hover { color: #fff; }
+.mb-zurueck-hinweis { margin: 0; flex: 1 1 260px; font-size: 0.84rem; line-height: 1.5; color: var(--ink-soft); }
+
+.status-zurueckgezogen { background: var(--paper); color: var(--ink-soft); border: 1px solid var(--line); }
+.bk-zurueckgezogen { margin: 12px 0 0; font-size: 0.88rem; color: var(--ink-soft); }

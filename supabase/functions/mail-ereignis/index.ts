@@ -5,6 +5,7 @@
 //   INSERT  -> neue Bewerbung: Mail an die Firma, ABER nur wenn Firma "sofort" gewählt hat
 //              (bei "taeglich" übernimmt die Digest-Funktion, bei "aus" gar nichts)
 //   UPDATE  -> Statuswechsel: Mail an den Schüler (Zusage/Absage)
+//   UPDATE  -> Schüler zieht eine Zusage zurück: Mail an die Firma (außer "aus")
 //
 // Tabelle "profiles":
 //   UPDATE  -> verifiziert wechselt false->true: Freischalt-Mail an den Schüler
@@ -50,9 +51,10 @@ function vorname(name: unknown): string {
   return esc(String(name ?? '').split(' ')[0] || 'Hallo')
 }
 
-// abmeldeLink nur bei der Sofort-Mail an Firmen (2.12.2026,
-// supabase/firma-mails-abmelden.sql). Die uebrigen Mails hier sind
-// einmalige Ereignisse (Zusage, Absage, Freischaltung), keine Serie.
+// abmeldeLink nur bei Mails an Firmen (2.12.2026,
+// supabase/firma-mails-abmelden.sql): Sofort-Mail und zurueckgezogene
+// Zusage. Die Mails an Schueler sind einmalige Ereignisse (Zusage,
+// Absage, Freischaltung), keine Serie.
 function rahmen(inhalt: string, abmeldeLink: string | null = null): string {
   const abmelden = abmeldeLink
     ? ` Keine Lust mehr auf diese Mails? <a href="${abmeldeLink}" style="color:#00795c">Mit einem Klick abbestellen</a> – ohne Anmeldung.`
@@ -192,7 +194,27 @@ Deno.serve(async (req) => {
     } else if (payload.type === 'UPDATE') {
       const alt = payload.old_record?.status
       const neu = b.status
-      if (alt !== neu && (neu === 'angenommen' || neu === 'abgelehnt')) {
+      // 2.12.2026 (bewerbung-zurueckziehen.sql): Zieht ein Schueler eine
+      // ZUSAGE zurueck, plant die Firma vielleicht schon mit ihm - sie
+      // bekommt eine Mail, ausser sie hat Mails ganz ausgeschaltet. Eine
+      // offene Bewerbung verschwindet nur still aus "Offen".
+      if (alt === 'angenommen' && neu === 'zurueckgezogen') {
+        if (firma?.email && firma.benachrichtigung !== 'aus') {
+          await sendeMail(
+            firma.email,
+            `Zusage zurückgezogen: „${jobTitel}"`,
+            `<h2 style="font-family:sans-serif">Eine Zusage wurde zurückgezogen</h2>
+             <p><b>${esc(schueler?.name ?? 'Ein Schüler')}</b> hat die Bewerbung auf
+             <b>„${jobTitel}"</b> zurückgezogen, obwohl du schon zugesagt hattest.
+             Du musst dich nicht mehr melden.</p>
+             <p>Hast du noch andere Bewerbungen auf die Anzeige? Dann lohnt sich ein Blick.</p>
+             <p><a href="${SITE_URL}/dashboard-firma.html?ansicht=bewerbungen"
+               style="display:inline-block;background:#2b2f8f;color:#fff;padding:11px 20px;border-radius:10px;text-decoration:none">
+               Zu den Bewerbungen</a></p>`,
+            await abmeldeLink(firma.id),
+          )
+        }
+      } else if (alt !== neu && (neu === 'angenommen' || neu === 'abgelehnt')) {
         if (neu === 'angenommen') {
           await sendeMail(
             schueler?.email,
