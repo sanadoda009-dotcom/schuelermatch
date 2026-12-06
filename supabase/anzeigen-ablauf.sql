@@ -49,7 +49,9 @@ begin
   return new;
 end $$;
 
-revoke execute on function public.job_bestaetigung_setzen() from public;
+-- Supabase gibt anon/authenticated eigene Rechte - "from public" allein
+-- reicht nicht (Advisor 6.12.2026). Als Trigger laeuft sie trotzdem.
+revoke execute on function public.job_bestaetigung_setzen() from public, anon, authenticated;
 
 drop trigger if exists trg_job_bestaetigung on public.jobs;
 create trigger trg_job_bestaetigung

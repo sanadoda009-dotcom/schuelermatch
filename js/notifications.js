@@ -55,10 +55,12 @@ async function sammle(rolle, profileId) {
     // `frisch` steuert nur noch die Zahl am Abzeichen.
     const gesehen = ladeGesehen('firma', profileId)
     const { data: bew } = await supabase.from('bewerbungen')
-      .select('id, erstellt_am, job:job_id(titel)')
+      .select('id, status, erstellt_am, job:job_id(titel)')
       .order('erstellt_am', { ascending: false })
       .limit(GRENZE)
-    ;(bew || []).forEach(b => {
+    // Eine zurueckgezogene Bewerbung ist keine "Neue Bewerbung" - die
+    // Firma muss da nichts mehr tun (seit 6.12.2026).
+    ;(bew || []).filter(b => b.status !== 'zurueckgezogen').forEach(b => {
       const frisch = !gesehen.has(b.id)
       items.push({
         icon: '🧑‍🎓',

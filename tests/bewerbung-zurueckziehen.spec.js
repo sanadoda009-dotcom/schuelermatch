@@ -148,4 +148,10 @@ test.describe('die Datenbank', () => {
     expect(ts).toMatch(/alt === 'angenommen' && neu === 'zurueckgezogen'/)
     expect(ts).toMatch(/firma\.benachrichtigung !== 'aus'/)
   })
+
+  test('die Sammelmail zählt eine zurückgezogene nicht als neu', async () => {
+    const ts = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'functions', 'mail-digest', 'index.ts'), 'utf8')
+    const neu = ts.slice(ts.indexOf('const { data: bewerbungen, error }'), ts.indexOf('const { data: wartend'))
+    expect(neu).toContain(".or('status.is.null,status.neq.zurueckgezogen')")
+  })
 })

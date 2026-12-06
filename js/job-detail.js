@@ -204,7 +204,9 @@ async function ladeJob() {
   }
 
   // Aufruf zählen + Titel/Meta für Teilen setzen
-  supabase.rpc('job_aufruf_zaehlen', { p_job: id })
+  // Ohne .then() schickt supabase-js die Anfrage gar nicht ab - der
+  // Zaehler stand deshalb bis 6.12.2026 bei allen Anzeigen auf 0.
+  supabase.rpc('job_aufruf_zaehlen', { p_job: id }).then(() => {}, () => {})
   const [bewertungenHtml, vorstellungHtml] = await Promise.all([
     ladeBewertungenHtml(job.firma_id),
     firmenVorstellungHtml(job.firma_id),

@@ -109,9 +109,11 @@ Deno.serve(async () => {
   const vorFuenfTagen = new Date(Date.now() - ERINNERN_NACH_TAGEN * 24 * 3600 * 1000).toISOString()
   const auswahl = 'id, erstellt_am, job:job_id(titel, firma:firma_id(id, name, email, benachrichtigung))'
 
-  // Alle Bewerbungen der letzten 24h + zugehörige Firma
+  // Alle Bewerbungen der letzten 24h + zugehörige Firma. Eine schon wieder
+  // zurueckgezogene ist keine "neue Bewerbung" mehr (6.12.2026).
   const { data: bewerbungen, error } = await supabase
     .from('bewerbungen').select(auswahl).gte('erstellt_am', seit)
+    .or('status.is.null,status.neq.zurueckgezogen')
   if (error) {
     console.error(error)
     return new Response('lookup failed', { status: 500 })

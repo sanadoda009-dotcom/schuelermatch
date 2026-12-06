@@ -54,6 +54,15 @@ test.describe('Glocke bei der Firma', () => {
     await expect(page.locator('#glocke-dropdown')).not.toContainText('Keine neuen')
   })
 
+  test('eine zurückgezogene Bewerbung zählt nicht als neu', async ({ page }) => {
+    // Seit 6.12.2026: Zieht ein Schüler zurück, bevor die Firma die Glocke
+    // geöffnet hat, stand dort trotzdem „Neue Bewerbung“.
+    await oeffneDashboard(page, '/dashboard-firma.html', FIRMA, [bewerbung(1), bewerbung(2, 'zurueckgezogen')])
+    await expect(page.locator('#glocke-badge')).toHaveText('1')
+    await page.locator('#glocke-btn').click()
+    await expect(page.locator('.benachr-item')).toHaveCount(1)
+  })
+
   test('die Einträge bleiben stehen, solange das Menü offen ist', async ({ page }) => {
     // Beim Öffnen wurde alles als gesehen markiert und sofort neu
     // gezeichnet – die Liste verschwand unter den Augen des Lesers.

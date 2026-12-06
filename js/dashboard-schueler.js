@@ -1912,7 +1912,7 @@ function oeffneDetail(jobId) {
   const job = alleJobs.find(j => j.id === jobId)
   if (!job) return
 
-  supabase.rpc('job_aufruf_zaehlen', { p_job: jobId })
+  supabase.rpc('job_aufruf_zaehlen', { p_job: jobId }).then(() => {}, () => {}) // ohne .then() geht nichts raus
 
   document.getElementById('detail-titel').textContent = job.titel
   document.getElementById('detail-body').innerHTML = `
